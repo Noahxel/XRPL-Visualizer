@@ -1,5 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { BlockchainRing } from "./blockchain-ring.js";
+import { TransactionLasers } from "./tx-lasers.js";
+import { LedgerBlocks } from "./ledger-blocks.js";
 
 export function createScene() {
   // Renderer
@@ -21,7 +24,7 @@ export function createScene() {
     0.1,
     1000,
   );
-  camera.position.set(0, 0.5, 3);
+  camera.position.set(0, 0, 3);
 
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -30,6 +33,28 @@ export function createScene() {
   controls.minDistance = 1.5;
   controls.maxDistance = 10;
   controls.enablePan = false;
+
+  // Camera follow state
+  let cameraLocked = true;
+  let cameraDistance = 3;
+  const CAMERA_LERP = 2.5; // smoothing speed
+  const _targetCamPos = new THREE.Vector3();
+
+  // Only unlock on drag (pointer), not on zoom (wheel)
+  renderer.domElement.addEventListener("pointerdown", () => {
+    cameraLocked = false;
+    document.getElementById("lock-btn").classList.add("visible");
+  });
+
+  // Track zoom while locked
+  renderer.domElement.addEventListener("wheel", () => {
+    // Let OrbitControls handle the zoom, just read back the distance next frame
+  });
+
+  function lockCamera() {
+    cameraLocked = true;
+    document.getElementById("lock-btn").classList.remove("visible");
+  }
 
   // Lighting - minimal, let the shader do the work
   const ambientLight = new THREE.AmbientLight(0x111111, 0.5);
@@ -86,8 +111,32 @@ export function createScene() {
   });
 
   const earth = new THREE.Mesh(earthGeometry, earthMaterial);
-  earth.rotation.z = (23.4 * Math.PI) / 180; // axial tilt
   scene.add(earth);
+
+  // Blockchain equatorial ring — child of earth so it rotates together
+  const blockchainRing = new BlockchainRing(earth);
+
+  // Transaction lasers — fire from Earth surface to the ring head
+  const txLasers = new TransactionLasers(scene, earth);
+  txLasers.headWorldPosRef = blockchainRing.headWorldPos; // live reference
+
+  // Ledger blocks — placed on the ring at each ledger close
+  const ledgerBlocks = new LedgerBlocks(earth, scene, blockchainRing);
+
+  // Raycaster for clicking blocks
+  const raycaster = new THREE.Raycaster();
+  const mouse = new THREE.Vector2();
+  let onBlockClick = null; // callback set from outside
+
+  renderer.domElement.addEventListener("click", (event) => {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const blockData = ledgerBlocks.getClickedBlock(raycaster);
+    if (blockData && onBlockClick) {
+      onBlockClick(blockData);
+    }
+  });
 
   // Atmosphere - thin subtle outline
   const atmosphereGeometry = new THREE.SphereGeometry(1.012, 64, 64);
@@ -157,13 +206,63 @@ export function createScene() {
     requestAnimationFrame(animate);
     const delta = clock.getDelta();
 
-    // Slow Earth rotation
-    earth.rotation.y += delta * 0.05;
-    atmosphere.rotation.y += delta * 0.05;
+    // Earth rotation only when camera is locked (following the head)
+    if (cameraLocked) {
+      earth.rotation.y += delta * 0.05;
+      atmosphere.rotation.y += delta * 0.05;
+    }
+
+    // Update blockchain ring drawing
+    blockchainRing.update(delta);
+
+    // Update transaction lasers
+    txLasers.update(delta);
+
+    // Update ledger blocks
+    ledgerBlocks.update(delta);
+
+    // Camera follow: position behind the head dot's actual world position
+    if (cameraLocked) {
+      // Read current distance so scroll-zoom is preserved
+      cameraDistance = camera.position.length();
+      cameraDistance = Math.max(
+        controls.minDistance,
+        Math.min(controls.maxDistance, cameraDistance),
+      );
+
+      const headPos = blockchainRing.headWorldPos;
+      // Direction from center to head, normalized on XZ plane
+      const dirX = headPos.x;
+      const dirZ = headPos.z;
+      const len = Math.sqrt(dirX * dirX + dirZ * dirZ) || 1;
+      // Camera sits behind the head (opposite direction from center), pulled back
+      _targetCamPos.set(
+        (dirX / len) * cameraDistance,
+        0.15,
+        (dirZ / len) * cameraDistance,
+      );
+      camera.position.lerp(_targetCamPos, 1 - Math.exp(-CAMERA_LERP * delta));
+      controls.target.set(0, 0, 0);
+    }
 
     controls.update();
     renderer.render(scene, camera);
   }
 
-  return { scene, camera, renderer, earth, atmosphere, controls, animate };
+  return {
+    scene,
+    camera,
+    renderer,
+    earth,
+    atmosphere,
+    blockchainRing,
+    txLasers,
+    ledgerBlocks,
+    controls,
+    lockCamera,
+    animate,
+    setOnBlockClick: (cb) => {
+      onBlockClick = cb;
+    },
+  };
 }
