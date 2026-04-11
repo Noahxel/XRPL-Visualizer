@@ -1,6 +1,9 @@
 import { createScene } from "./scene.js";
 import { XRPLClient } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
+import { BlockMap } from "./block-map.js";
+import { WhaleAlerts } from "./whale-alerts.js";
+import { EscrowTracker } from "./escrow-tracker.js";
 
 const {
   scene,
@@ -17,12 +20,17 @@ const {
   setOnBlockClick,
 } = createScene();
 
+// ── New modules ──────────────────────────────────────────
+const blockMap = new BlockMap();
+const whaleAlerts = new WhaleAlerts();
+const escrowTracker = new EscrowTracker();
+
 // Lock button
 document
   .getElementById("lock-btn")
   .addEventListener("click", () => lockCamera());
 
-// Block panel
+// Block panel (kept as secondary info when map is not open)
 const blockPanel = document.getElementById("block-panel");
 const blockTitle = document.getElementById("block-title");
 const blockContent = document.getElementById("block-content");
@@ -30,51 +38,9 @@ document.getElementById("block-panel-close").addEventListener("click", () => {
   blockPanel.classList.remove("visible");
 });
 
+// ── Block click → open fullscreen map ────────────────────
 setOnBlockClick((data) => {
-  blockTitle.textContent = `LEDGER #${data.ledger_index}`;
-
-  const txCount = data.transactions.length;
-  const typeSummary = {};
-  for (const tx of data.transactions) {
-    typeSummary[tx.type] = (typeSummary[tx.type] || 0) + 1;
-  }
-
-  let html = `
-    <div class="field"><span class="label">Transactions:</span> ${data.txn_count}</div>
-    <div class="field"><span class="label">Dominant Type:</span> ${data.dominantType}</div>
-  `;
-
-  if (txCount > 0) {
-    html += `<div class="tx-list"><div class="field"><span class="label">Captured TXs (${txCount}):</span></div>`;
-
-    // Type summary
-    for (const [type, count] of Object.entries(typeSummary)) {
-      const color = TX_COLORS[type] || DEFAULT_COLOR;
-      const hex = "#" + color.getHexString();
-      html += `<div class="field" style="color:${hex}">  ${type}: ${count}</div>`;
-    }
-
-    // Individual transactions (show up to 20)
-    const shown = data.transactions.slice(0, 20);
-    for (const tx of shown) {
-      const color = TX_COLORS[tx.type] || DEFAULT_COLOR;
-      const hex = "#" + color.getHexString();
-      const shortHash = tx.hash.substring(0, 12) + "...";
-      const shortAccount = tx.account.substring(0, 10) + "...";
-      html += `<div class="tx-item" style="border-color:${hex}">
-        <div><span class="label">Type:</span> <span style="color:${hex}">${tx.type}</span></div>
-        <div><span class="label">Hash:</span> ${shortHash}</div>
-        <div><span class="label">Account:</span> ${shortAccount}</div>
-      </div>`;
-    }
-    if (data.transactions.length > 20) {
-      html += `<div class="field">... and ${data.transactions.length - 20} more</div>`;
-    }
-    html += "</div>";
-  }
-
-  blockContent.innerHTML = html;
-  blockPanel.classList.add("visible");
+  blockMap.open(data);
 });
 
 // UI refs
@@ -118,6 +84,12 @@ xrplClient.on("transaction", (tx) => {
   const txType = tx.transaction?.TransactionType || "Payment";
   txLasers.fire(blockchainRing.headWorldPos, txType);
   ledgerBlocks.addTransaction(tx);
+
+  // Whale detection
+  whaleAlerts.check(tx);
+
+  // Escrow tracking
+  escrowTracker.processTransaction(tx);
 });
 
 // Start

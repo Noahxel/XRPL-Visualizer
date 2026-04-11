@@ -26,13 +26,28 @@ export class LedgerBlocks {
 
   /** Accumulate a transaction for the current pending block */
   addTransaction(tx) {
+    const r = tx.transaction || {};
+    const meta = tx.meta || tx.metaData || {};
+    const result = meta.TransactionResult || tx.engine_result || "";
     this.pendingTxs.push({
-      type: tx.transaction?.TransactionType || "Unknown",
-      hash: tx.transaction?.hash || tx.transaction?.Hash || "--",
-      account: tx.transaction?.Account || "--",
-      destination: tx.transaction?.Destination || "--",
-      amount: tx.transaction?.Amount || "--",
-      fee: tx.transaction?.Fee || "--",
+      type: r.TransactionType || "Unknown",
+      hash: r.hash || r.Hash || tx.hash || "--",
+      account: r.Account || "--",
+      destination: r.Destination || "",
+      amount: r.Amount || r.TakerGets || r.TakerPays || r.LimitAmount || r.SendMax || "--",
+      fee: r.Fee || "--",
+      result,
+      success: result === "tesSUCCESS",
+      raw: {
+        transaction: r,
+        meta,
+        engine_result: tx.engine_result,
+        engine_result_code: tx.engine_result_code,
+        engine_result_message: tx.engine_result_message,
+        validated: tx.validated,
+        ledger_index: tx.ledger_index,
+        ledger_hash: tx.ledger_hash,
+      },
     });
   }
 

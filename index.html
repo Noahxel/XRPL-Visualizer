@@ -136,6 +136,221 @@
         cursor: pointer;
         font-family: "Courier New", monospace;
       }
+
+      /* ═══ MAP OVERLAY ═══ */
+      #map-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: none;
+        animation: mapFadeIn 0.35s ease;
+      }
+      #map-overlay.visible { display: block; }
+      @keyframes mapFadeIn { from { opacity: 0 } to { opacity: 1 } }
+      #map-canvas { width: 100%; height: 100%; display: block; }
+      #map-back-btn {
+        position: fixed; top: 20px; left: 20px;
+        background: rgba(0,170,204,0.15);
+        border: 1px solid rgba(0,204,255,0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 12px; padding: 8px 16px;
+        cursor: pointer; letter-spacing: 1px; z-index: 110;
+        backdrop-filter: blur(4px);
+      }
+      #map-back-btn:hover { background: rgba(0,170,204,0.3); border-color: rgba(0,204,255,0.8); }
+
+      /* Map detail panel (right) */
+      #map-detail {
+        position: fixed; right: 0; top: 0;
+        width: 370px; height: 100%;
+        background: rgba(0,8,16,0.95);
+        border-left: 1px solid rgba(0,204,255,0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px; padding: 20px; z-index: 120;
+        overflow-y: auto; backdrop-filter: blur(8px);
+        transform: translateX(100%);
+        transition: transform 0.3s ease;
+        line-height: 1.6;
+      }
+      #map-detail.visible { transform: translateX(0); }
+      #map-detail .close-btn {
+        position: absolute; top: 8px; right: 10px;
+        background: none; border: none;
+        color: #00ccff; font-size: 16px;
+        cursor: pointer; font-family: "Courier New", monospace;
+      }
+      #map-detail h2 { color: #00ffcc; font-size: 13px; letter-spacing: 1px; margin-bottom: 12px; }
+      .ds { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid rgba(0,204,255,0.1); }
+      .ds h3 { color: #00ccff; font-size: 11px; letter-spacing: 2px; margin-bottom: 6px; }
+      .ds h4 { color: #00aacc; font-size: 10px; margin-top: 8px; }
+      .df { margin-bottom: 3px; word-break: break-all; }
+      .dl { color: #00aacc; }
+      .dv { color: #c0e8f0; }
+      .mono-s { font-size: 9px; word-break: break-all; }
+      .tx-ok { color: #00ff88; }
+      .tx-fail { color: #ff4444; }
+      .raw-json {
+        font-size: 9px; color: #88aacc;
+        background: rgba(0,20,40,0.5);
+        padding: 10px; max-height: 300px;
+        overflow-y: auto; display: none;
+        white-space: pre-wrap; word-break: break-all;
+      }
+      .ds.expanded .raw-json, .raw-json.show { display: block; }
+      .coll { cursor: pointer; }
+      .coll:hover { color: #00ffcc; }
+
+      /* ═══ MAP FILTERS PANEL ═══ */
+      #map-filters {
+        position: fixed; left: 0; top: 0;
+        width: 250px; height: 100%;
+        background: rgba(0,6,12,0.96);
+        border-right: 1px solid rgba(0,204,255,0.2);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px; padding: 60px 16px 20px;
+        z-index: 115; overflow-y: auto;
+        backdrop-filter: blur(10px);
+        transform: translateX(-100%);
+        transition: transform 0.3s ease;
+      }
+      #map-filters.visible { transform: translateX(0); }
+      .mf-title {
+        font-size: 12px; color: #00ccff;
+        letter-spacing: 3px; margin-bottom: 18px;
+        text-shadow: 0 0 8px rgba(0,204,255,0.4);
+      }
+      .mf-section {
+        margin-bottom: 16px; padding-bottom: 12px;
+        border-bottom: 1px solid rgba(0,204,255,0.08);
+      }
+      .mf-label {
+        font-size: 9px; color: #00aacc;
+        letter-spacing: 2px; margin-bottom: 6px;
+      }
+      .mf-check {
+        display: flex; align-items: center; gap: 8px;
+        cursor: pointer; padding: 3px 0;
+        transition: opacity 0.2s;
+      }
+      .mf-check:hover { opacity: 0.8; }
+      .mf-check input { display: none; }
+      .mf-check input:checked ~ .mf-dot { box-shadow: 0 0 6px var(--tc); }
+      .mf-check input:not(:checked) ~ .mf-dot { opacity: 0.25; }
+      .mf-check input:not(:checked) ~ span { opacity: 0.4; }
+      .mf-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        flex-shrink: 0; transition: opacity 0.2s;
+      }
+      .mf-count {
+        margin-left: auto; color: #556677; font-size: 9px;
+      }
+      .mf-range {
+        width: 100%; -webkit-appearance: none;
+        height: 4px; background: rgba(0,204,255,0.15);
+        border-radius: 2px; outline: none;
+      }
+      .mf-range::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 14px; height: 14px;
+        background: #00ccff; border-radius: 50%;
+        cursor: pointer; box-shadow: 0 0 6px #00ccff;
+      }
+      .mf-range-val {
+        font-size: 10px; color: #00ff88;
+        margin-top: 4px;
+      }
+      .mf-input {
+        width: 100%; background: rgba(0,20,40,0.6);
+        border: 1px solid rgba(0,204,255,0.2);
+        color: #c0e8f0; font-family: "Courier New", monospace;
+        font-size: 10px; padding: 5px 8px;
+        outline: none;
+      }
+      .mf-input:focus { border-color: rgba(0,204,255,0.5); }
+      .mf-stats { font-size: 10px; line-height: 1.8; }
+      .mf-hl { color: #00ccff; }
+
+      /* ═══ WHALE TOASTS ═══ */
+      #whale-toasts {
+        position: fixed; top: 60px; left: 50%;
+        transform: translateX(-50%);
+        z-index: 200; display: flex;
+        flex-direction: column; gap: 8px;
+        pointer-events: none;
+      }
+      .whale-toast {
+        display: flex; align-items: center; gap: 12px;
+        background: rgba(255,80,40,0.15);
+        border: 1px solid rgba(255,100,50,0.5);
+        color: #ff8844;
+        font-family: "Courier New", monospace;
+        font-size: 12px; padding: 12px 20px;
+        border-radius: 4px; backdrop-filter: blur(8px);
+        opacity: 0; transform: translateY(-20px);
+        transition: opacity 0.4s, transform 0.4s;
+        white-space: nowrap;
+        box-shadow: 0 0 30px rgba(255,80,40,0.3);
+      }
+      .whale-toast.visible { opacity: 1; transform: translateY(0); }
+      .whale-toast.fading  { opacity: 0; transform: translateY(-20px); }
+      .whale-icon  { font-size: 24px; }
+      .whale-title { font-weight: bold; letter-spacing: 2px; color: #ff6644; }
+      .whale-amount { font-size: 16px; color: #ffaa44; }
+      .whale-type  { font-size: 10px; color: #cc8866; }
+      .whale-accounts { font-size: 9px; color: #aa7755; }
+
+      /* ═══ ESCROW TRACKER ═══ */
+      #escrow-toggle {
+        position: fixed; bottom: 20px; right: 20px;
+        background: rgba(0,170,204,0.15);
+        border: 1px solid rgba(0,204,255,0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 10px; padding: 6px 14px;
+        cursor: pointer; z-index: 15;
+        letter-spacing: 1px; text-transform: uppercase;
+      }
+      #escrow-toggle.active { background: rgba(0,170,204,0.3); }
+      #escrow-timeline {
+        position: fixed; bottom: 55px; left: 20px; right: 20px;
+        max-height: 200px; overflow-y: auto;
+        background: rgba(0,10,20,0.92);
+        border: 1px solid rgba(0,204,255,0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px; padding: 12px; z-index: 15;
+        backdrop-filter: blur(8px); display: none;
+      }
+      #escrow-timeline.visible { display: block; }
+      .escrow-stats { display: flex; gap: 15px; margin-bottom: 10px; }
+      .es-stat { font-size: 10px; letter-spacing: 1px; }
+      .es-active   { color: #00ff88; }
+      .es-finished { color: #00ccff; }
+      .es-cancelled{ color: #ff4444; }
+      .escrow-item {
+        display: flex; align-items: center; gap: 10px;
+        padding: 6px 8px; margin-bottom: 4px;
+        background: rgba(0,40,60,0.3); border-left: 3px solid;
+      }
+      .escrow-item.active    { border-color: #00ff88; }
+      .escrow-item.finished  { border-color: #00ccff; }
+      .escrow-item.cancelled { border-color: #ff4444; }
+      .es-dot {
+        width: 8px; height: 8px; border-radius: 50%;
+        flex-shrink: 0;
+      }
+      .escrow-item.active .es-dot    { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+      .escrow-item.finished .es-dot  { background: #00ccff; }
+      .escrow-item.cancelled .es-dot { background: #ff4444; }
+      .es-info   { flex: 1; }
+      .es-amount { color: #00ff88; font-size: 12px; }
+      .es-parties{ color: #88aacc; font-size: 9px; }
+      .es-time   { color: #667788; font-size: 9px; }
+      .es-label  { font-size: 9px; letter-spacing: 1px; }
+      .es-empty  { color: #445566; text-align: center; padding: 20px; }
     </style>
   </head>
   <body>
@@ -155,6 +370,26 @@
       <h2 id="block-title">LEDGER BLOCK</h2>
       <div id="block-content"></div>
     </div>
+
+    <!-- Map overlay (fullscreen, opens on block click) -->
+    <div id="map-overlay">
+      <canvas id="map-canvas"></canvas>
+      <button id="map-back-btn">◀ BACK TO GLOBE</button>
+      <div id="map-filters"></div>
+      <div id="map-detail">
+        <button class="close-btn" id="map-detail-close">&times;</button>
+        <h2>TRANSACTION</h2>
+        <div id="map-detail-content"></div>
+      </div>
+    </div>
+
+    <!-- Whale alerts -->
+    <div id="whale-toasts"></div>
+
+    <!-- Escrow tracker -->
+    <button id="escrow-toggle">ESCROW TRACKER</button>
+    <div id="escrow-timeline"></div>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
