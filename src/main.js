@@ -1,6 +1,24 @@
 import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
+import { CityView } from "./city-view.js";
+
+// City view instance
+const cityCanvas  = document.getElementById("city-canvas");
+const cityOverlay = document.getElementById("city-overlay");
+const cityView    = new CityView(cityCanvas, cityOverlay);
+
+// Back button
+document.getElementById("city-back-btn").addEventListener("click", () => {
+  cityView.close();
+});
+
+// Escape to close city
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && cityView.active) {
+    cityView.close();
+  }
+});
 
 const {
   scene,
@@ -292,6 +310,26 @@ setOnBlockClick((data) => {
 
   blockContent.innerHTML = html;
   blockPanel.classList.add("visible");
+
+  // "Enter City" button inside block panel
+  const enterBtn = document.createElement("button");
+  enterBtn.className = "ui-btn";
+  enterBtn.style.cssText = "margin-top:12px;width:100%;pointer-events:all;";
+  enterBtn.textContent = "\uD83C\uDFD9 ENTER CITY VIEW";
+  enterBtn.addEventListener("click", () => {
+    blockPanel.classList.remove("visible");
+    // Update city ledger info
+    const cityInfoEl = document.getElementById("city-ledger-info");
+    if (cityInfoEl) {
+      cityInfoEl.innerHTML = `
+        <div style="color:var(--cyan);font-weight:700;letter-spacing:2px;margin-bottom:4px;">LEDGER #${data.ledger_index}</div>
+        <div>${data.txn_count} transactions</div>
+        <div style="color:var(--text-dim);font-size:11px;">${data.dominantType}</div>
+      `;
+    }
+    cityView.open(data);
+  });
+  blockContent.appendChild(enterBtn);
 });
 
 // UI refs
