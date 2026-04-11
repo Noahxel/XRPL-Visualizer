@@ -1049,6 +1049,159 @@
       }
       .axis-info:hover { color: var(--cyan); }
 
+      /* ─── City Stats Panel ─────────────────────────────────── */
+      #city-stats-btn, #city-scatter-btn {
+        position: fixed;
+        z-index: 32;
+        pointer-events: all;
+      }
+      #city-stats-btn {
+        bottom: 24px;
+        left: 84px;
+      }
+      #city-scatter-btn {
+        bottom: 24px;
+        left: 164px;
+      }
+
+      #city-stats-panel {
+        position: fixed;
+        right: 20px;
+        bottom: 72px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 12px;
+        padding: 16px 18px;
+        z-index: 32;
+        pointer-events: all;
+        width: 340px;
+        max-height: 55vh;
+        overflow-y: auto;
+        backdrop-filter: var(--blur);
+        line-height: 1.6;
+        box-shadow: var(--glow-c);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      #city-stats-panel.visible {
+        opacity: 1;
+        pointer-events: all;
+        transform: translateY(0);
+      }
+      #city-stats-panel::-webkit-scrollbar { width: 4px; }
+      #city-stats-panel::-webkit-scrollbar-track { background: transparent; }
+      #city-stats-panel::-webkit-scrollbar-thumb {
+        background: rgba(0, 229, 255, 0.2);
+        border-radius: 2px;
+      }
+      #city-stats-panel h3 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--cyan);
+        margin: 0 0 12px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0, 229, 255, 0.12);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .stats-summary {
+        color: var(--text-dim);
+        font-size: 10px;
+        margin-bottom: 10px;
+        letter-spacing: 1px;
+      }
+      .stats-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 5px;
+      }
+      .stats-label {
+        width: 110px;
+        flex-shrink: 0;
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .stats-bar-wrap {
+        flex: 1;
+        height: 10px;
+        background: rgba(255,255,255,0.04);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .stats-bar {
+        height: 100%;
+        border-radius: 3px;
+        transition: width 0.3s ease;
+      }
+      .stats-nums {
+        flex-shrink: 0;
+        font-size: 10px;
+        color: var(--text-dim);
+        white-space: nowrap;
+        min-width: 80px;
+        text-align: right;
+      }
+      .stats-count { color: var(--mint); }
+      .stats-amt { color: var(--text-dim); }
+
+      /* ─── City Scatter Graph Panel ───────────────────────────── */
+      #city-scatter-panel {
+        position: fixed;
+        right: 20px;
+        top: 72px;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 12px;
+        padding: 16px 18px 10px;
+        z-index: 32;
+        pointer-events: all;
+        width: 400px;
+        height: 280px;
+        backdrop-filter: var(--blur);
+        box-shadow: var(--glow-c);
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(-8px);
+        transition: opacity 0.2s ease, transform 0.2s ease;
+      }
+      #city-scatter-panel.visible {
+        opacity: 1;
+        pointer-events: all;
+        transform: translateY(0);
+      }
+      #city-scatter-panel h3 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--cyan);
+        margin: 0 0 8px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      #city-scatter-canvas {
+        width: 100%;
+        height: calc(100% - 32px);
+        display: block;
+      }
+
       /* ─── Info Bubble (shared tooltip) ───────────────────────── */
       #city-info-bubble {
         position: fixed;
@@ -1186,6 +1339,24 @@
 
       <!-- City Filter Button -->
       <button id="city-filter-btn" class="ui-btn">⚙ Filters</button>
+      <!-- City Stats Button -->
+      <button id="city-stats-btn" class="ui-btn">📊 Stats</button>
+      <!-- City Scatter Button -->
+      <button id="city-scatter-btn" class="ui-btn">⬡ Graph</button>
+
+      <!-- City Stats Panel -->
+      <div id="city-stats-panel">
+        <button class="close-btn" id="city-stats-close">&times;</button>
+        <h3>TX Stats</h3>
+        <div id="city-stats-content"></div>
+      </div>
+
+      <!-- City Scatter Panel -->
+      <div id="city-scatter-panel">
+        <button class="close-btn" id="city-scatter-close">&times;</button>
+        <h3>Scatter Graph</h3>
+        <canvas id="city-scatter-canvas"></canvas>
+      </div>
 
       <!-- City Filter Panel -->
       <div id="city-filter-panel">
