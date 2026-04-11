@@ -125,13 +125,23 @@ export function createScene() {
 
   // Raycaster for clicking blocks
   const raycaster = new THREE.Raycaster();
+  raycaster.params.Points = { threshold: 0.02 };
   const mouse = new THREE.Vector2();
   let onBlockClick = null; // callback set from outside
+  let onLaserClick = null; // callback set from outside
 
   renderer.domElement.addEventListener("click", (event) => {
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
+
+    // Check lasers first (only meaningful when paused)
+    const txData = txLasers.getClickedLaser(raycaster);
+    if (txData && onLaserClick) {
+      onLaserClick(txData);
+      return;
+    }
+
     const blockData = ledgerBlocks.getClickedBlock(raycaster);
     if (blockData && onBlockClick) {
       onBlockClick(blockData);
@@ -201,10 +211,14 @@ export function createScene() {
   });
 
   // Animation loop
+  let paused = false;
+
   const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
-    const delta = clock.getDelta();
+    const rawDelta = clock.getDelta();
+
+    const delta = paused ? 0 : rawDelta;
 
     // Earth rotation only when camera is locked (following the head)
     if (cameraLocked) {
@@ -261,8 +275,15 @@ export function createScene() {
     controls,
     lockCamera,
     animate,
+    setPaused: (v) => {
+      paused = v;
+    },
+    isPaused: () => paused,
     setOnBlockClick: (cb) => {
       onBlockClick = cb;
+    },
+    setOnLaserClick: (cb) => {
+      onLaserClick = cb;
     },
   };
 }

@@ -1,5 +1,5 @@
 import { createScene } from "./scene.js";
-import { XRPLClient } from "./xrpl-client.js";
+import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 
 const {
@@ -14,13 +14,198 @@ const {
   controls,
   lockCamera,
   animate,
+  setPaused,
+  isPaused,
   setOnBlockClick,
+  setOnLaserClick,
 } = createScene();
 
 // Lock button
 document
   .getElementById("lock-btn")
   .addEventListener("click", () => lockCamera());
+
+// Pause button
+const pauseBtn = document.getElementById("pause-btn");
+pauseBtn.addEventListener("click", () => {
+  const next = !isPaused();
+  setPaused(next);
+  pauseBtn.textContent = next ? "\u25b6" : "\u23f8";
+  pauseBtn.classList.toggle("paused", next);
+});
+
+// Spacebar pause/resume
+window.addEventListener("keydown", (e) => {
+  if (e.code === "Space" && e.target === document.body) {
+    e.preventDefault();
+    pauseBtn.click();
+  }
+});
+
+// TX detail panel (for clicking frozen lasers)
+const txPanel = document.getElementById("tx-panel");
+const txTitle = document.getElementById("tx-title");
+const txContent = document.getElementById("tx-content");
+document.getElementById("tx-panel-close").addEventListener("click", () => {
+  txPanel.classList.remove("visible");
+});
+
+function formatAmount(amount) {
+  if (!amount) return "--";
+  if (typeof amount === "string") {
+    const xrp = (parseInt(amount, 10) / 1_000_000).toFixed(6);
+    return `${xrp} XRP`;
+  }
+  if (amount.value && amount.currency) {
+    return `${amount.value} ${amount.currency}`;
+  }
+  return JSON.stringify(amount);
+}
+
+setOnLaserClick((txRaw) => {
+  const inner = txRaw.tx_json || txRaw.transaction || txRaw;
+  const txType = inner.TransactionType || "Unknown";
+  const color = TX_COLORS[txType] || DEFAULT_COLOR;
+  const hex = "#" + color.getHexString();
+
+  const hash = txRaw.hash || inner.hash || inner.Hash || "--";
+  const account = inner.Account || "--";
+  const dest = inner.Destination || "--";
+  const amount = inner.Amount || inner.DeliverMax || "--";
+  const fee = inner.Fee || "--";
+  const feeXRP =
+    fee !== "--" ? (parseInt(fee, 10) / 1_000_000).toFixed(6) + " XRP" : "--";
+
+  txTitle.textContent = "TRANSACTION";
+  let html = `
+    <div class="field"><span class="label">Type:</span> <span style="color:${hex}">${txType}</span></div>
+    <div class="field"><span class="label">Hash:</span> ${hash.substring(0, 20)}...</div>
+    <div class="field"><span class="label">Account:</span> ${account.substring(0, 20)}...</div>
+  `;
+  if (dest !== "--") {
+    html += `<div class="field"><span class="label">Destination:</span> ${dest.substring(0, 20)}...</div>`;
+  }
+  html += `
+    <div class="field"><span class="label">Amount:</span> ${formatAmount(amount)}</div>
+    <div class="field"><span class="label">Fee:</span> ${feeXRP}</div>
+  `;
+  if (inner.TakerGets) {
+    html += `<div class="field"><span class="label">TakerGets:</span> ${formatAmount(inner.TakerGets)}</div>`;
+  }
+  if (inner.TakerPays) {
+    html += `<div class="field"><span class="label">TakerPays:</span> ${formatAmount(inner.TakerPays)}</div>`;
+  }
+  if (txRaw.engine_result) {
+    html += `<div class="field"><span class="label">Result:</span> ${txRaw.engine_result}</div>`;
+  }
+  txContent.innerHTML = html;
+  txPanel.classList.add("visible");
+});
+
+// --- Filter panel ---
+const filterBtn = document.getElementById("filter-btn");
+const filterPanel = document.getElementById("filter-panel");
+document.getElementById("filter-panel-close").addEventListener("click", () => {
+  filterPanel.classList.remove("visible");
+});
+filterBtn.addEventListener("click", () => {
+  filterPanel.classList.toggle("visible");
+  // Hide detail panels when opening filters
+  if (filterPanel.classList.contains("visible")) {
+    txPanel.classList.remove("visible");
+    blockPanel.classList.remove("visible");
+  }
+});
+
+// Active filter state
+const filters = {
+  txTypes: new Set(
+    Array.from(document.querySelectorAll(".tx-type-cb:checked")).map(
+      (el) => el.value,
+    ),
+  ),
+  currency: "",
+};
+
+// TX type checkboxes
+document.querySelectorAll(".tx-type-cb").forEach((cb) => {
+  cb.addEventListener("change", () => {
+    if (cb.checked) filters.txTypes.add(cb.value);
+    else filters.txTypes.delete(cb.value);
+    updateFilterTags();
+  });
+});
+
+// Toggle all TX types
+const toggleAllEl = document.getElementById("toggle-tx-types");
+toggleAllEl.addEventListener("click", () => {
+  const cbs = document.querySelectorAll(".tx-type-cb");
+  const allChecked = filters.txTypes.size === cbs.length;
+  cbs.forEach((cb) => {
+    cb.checked = !allChecked;
+    if (!allChecked) filters.txTypes.add(cb.value);
+    else filters.txTypes.delete(cb.value);
+  });
+  toggleAllEl.textContent = allChecked ? "[all]" : "[none]";
+  updateFilterTags();
+});
+
+// Currency filter
+const currencyInput = document.getElementById("currency-filter");
+currencyInput.addEventListener("input", () => {
+  filters.currency = currencyInput.value.trim().toUpperCase();
+  updateFilterTags();
+});
+
+// Network switching
+document.querySelectorAll('input[name="network"]').forEach((radio) => {
+  radio.addEventListener("change", async () => {
+    const net = radio.value;
+    const label = NETWORKS[net]?.label || net;
+    infoEl.textContent = `Switching to ${label}...`;
+    ledgerStatusEl.textContent = "SWITCHING...";
+    ledgerStatusEl.className = "disconnected";
+    updateFilterTags();
+    await xrplClient.switchNetwork(net);
+  });
+});
+
+// Helper: extract currencies from a transaction
+function getTxCurrencies(tx) {
+  const currencies = new Set();
+  const raw = tx.tx_json || tx.transaction || tx;
+  // Check common amount fields
+  for (const field of [
+    "Amount",
+    "DeliverMax",
+    "SendMax",
+    "TakerGets",
+    "TakerPays",
+    "LimitAmount",
+  ]) {
+    const val = raw[field];
+    if (!val) continue;
+    if (typeof val === "string") {
+      currencies.add("XRP");
+    } else if (val.currency) {
+      currencies.add(val.currency.toUpperCase());
+    }
+  }
+  if (currencies.size === 0) currencies.add("XRP"); // default
+  return currencies;
+}
+
+// Check if a transaction passes the active filters
+function passesTxFilter(tx) {
+  const inner = tx.tx_json || tx.transaction || tx;
+  const txType = inner.TransactionType || "Payment";
+  if (!filters.txTypes.has(txType)) return false;
+  if (filters.currency) {
+    const currencies = getTxCurrencies(tx);
+    if (!currencies.has(filters.currency)) return false;
+  }
+  return true;
+}
 
 // Block panel
 const blockPanel = document.getElementById("block-panel");
@@ -30,47 +215,79 @@ document.getElementById("block-panel-close").addEventListener("click", () => {
   blockPanel.classList.remove("visible");
 });
 
+/** Check if a stored block tx matches the current active filters */
+function blockTxMatchesFilter(tx) {
+  if (!filters.txTypes.has(tx.type)) return false;
+  if (filters.currency) {
+    // Build currencies from the stored amount
+    const currencies = new Set();
+    const amt = tx.amount;
+    if (!amt || amt === "--") {
+      currencies.add("XRP");
+    } else if (typeof amt === "string") {
+      currencies.add("XRP");
+    } else if (amt.currency) {
+      currencies.add(amt.currency.toUpperCase());
+    }
+    if (!currencies.has(filters.currency)) return false;
+  }
+  return true;
+}
+
+function hasActiveFilters() {
+  return filters.txTypes.size < TOTAL_TX_TYPES || filters.currency !== "";
+}
+
 setOnBlockClick((data) => {
   blockTitle.textContent = `LEDGER #${data.ledger_index}`;
 
-  const txCount = data.transactions.length;
-  const typeSummary = {};
-  for (const tx of data.transactions) {
-    typeSummary[tx.type] = (typeSummary[tx.type] || 0) + 1;
-  }
+  const allTxs = data.transactions;
+  const matched = allTxs.filter(blockTxMatchesFilter);
+  const other = allTxs.filter((tx) => !blockTxMatchesFilter(tx));
+  const showFiltered = hasActiveFilters() && other.length > 0;
 
   let html = `
     <div class="field"><span class="label">Transactions:</span> ${data.txn_count}</div>
     <div class="field"><span class="label">Dominant Type:</span> ${data.dominantType}</div>
   `;
 
-  if (txCount > 0) {
-    html += `<div class="tx-list"><div class="field"><span class="label">Captured TXs (${txCount}):</span></div>`;
-
-    // Type summary
+  function renderTxSection(txs, label, limit) {
+    if (txs.length === 0) return "";
+    let out = "";
+    const typeSummary = {};
+    for (const tx of txs) {
+      typeSummary[tx.type] = (typeSummary[tx.type] || 0) + 1;
+    }
+    out += `<div class="tx-list"><div class="field"><span class="label">${label} (${txs.length}):</span></div>`;
     for (const [type, count] of Object.entries(typeSummary)) {
       const color = TX_COLORS[type] || DEFAULT_COLOR;
       const hex = "#" + color.getHexString();
-      html += `<div class="field" style="color:${hex}">  ${type}: ${count}</div>`;
+      out += `<div class="field" style="color:${hex}">  ${type}: ${count}</div>`;
     }
-
-    // Individual transactions (show up to 20)
-    const shown = data.transactions.slice(0, 20);
+    const shown = txs.slice(0, limit);
     for (const tx of shown) {
       const color = TX_COLORS[tx.type] || DEFAULT_COLOR;
       const hex = "#" + color.getHexString();
       const shortHash = tx.hash.substring(0, 12) + "...";
       const shortAccount = tx.account.substring(0, 10) + "...";
-      html += `<div class="tx-item" style="border-color:${hex}">
+      out += `<div class="tx-item" style="border-color:${hex}">
         <div><span class="label">Type:</span> <span style="color:${hex}">${tx.type}</span></div>
         <div><span class="label">Hash:</span> ${shortHash}</div>
         <div><span class="label">Account:</span> ${shortAccount}</div>
       </div>`;
     }
-    if (data.transactions.length > 20) {
-      html += `<div class="field">... and ${data.transactions.length - 20} more</div>`;
+    if (txs.length > limit) {
+      out += `<div class="field">... and ${txs.length - limit} more</div>`;
     }
-    html += "</div>";
+    out += "</div>";
+    return out;
+  }
+
+  if (showFiltered) {
+    html += renderTxSection(matched, "Matching Filters", 15);
+    html += renderTxSection(other, "Other TXs", 10);
+  } else {
+    html += renderTxSection(allTxs, "Captured TXs", 20);
   }
 
   blockContent.innerHTML = html;
@@ -82,14 +299,337 @@ const infoEl = document.getElementById("info");
 const ledgerStatusEl = document.getElementById("ledger-status");
 const ledgerIndexEl = document.getElementById("ledger-index");
 const txCountEl = document.getElementById("tx-count");
+const netLabelEl = document.getElementById("net-label");
+const filterTagsEl = document.getElementById("filter-tags");
+
+// Total TX types count for "all" detection
+const TOTAL_TX_TYPES = document.querySelectorAll(".tx-type-cb").length;
+
+function updateFilterTags() {
+  let html = "";
+  // Network tag
+  const checkedNet = document.querySelector('input[name="network"]:checked');
+  const netKey = checkedNet?.value || "mainnet";
+  const netName = NETWORKS[netKey]?.label || "Mainnet";
+  netLabelEl.textContent = netName.toUpperCase();
+  html += `<span class="filter-tag tag-net">${netName}</span>`;
+
+  // Currency tag
+  if (filters.currency) {
+    html += `<span class="filter-tag tag-currency">${filters.currency}</span>`;
+  }
+
+  // TX type tags — show excluded types if few are off, or count if many are off
+  const offCount = TOTAL_TX_TYPES - filters.txTypes.size;
+  if (offCount === 0) {
+    // all on — no tag needed
+  } else if (filters.txTypes.size === 0) {
+    html += `<span class="filter-tag tag-off">ALL TYPES OFF</span>`;
+  } else if (offCount <= 4) {
+    // Show which types are excluded
+    const allCbs = document.querySelectorAll(".tx-type-cb");
+    allCbs.forEach((cb) => {
+      if (!cb.checked) {
+        html += `<span class="filter-tag tag-off">−${cb.value}</span>`;
+      }
+    });
+  } else {
+    html += `<span class="filter-tag">${filters.txTypes.size}/${TOTAL_TX_TYPES} types</span>`;
+  }
+
+  filterTagsEl.innerHTML = html;
+}
+
+// Run once on init
+updateFilterTags();
 
 // XRPL client - read only
 const xrplClient = new XRPLClient();
 
+// ========= HISTORY MODAL =========
+const RIPPLE_EPOCH = 946684800;
+const historyBtn = document.getElementById("history-btn");
+const historyBackdrop = document.getElementById("history-backdrop");
+const historyModal = document.getElementById("history-modal");
+const historyClose = document.getElementById("history-close");
+const historyInput = document.getElementById("history-input");
+const historyGo = document.getElementById("history-go");
+const historyStatus = document.getElementById("history-status");
+const historyList = document.getElementById("history-list");
+const historyLoading = document.getElementById("history-loading");
+
+let historyOpen = false;
+let historyHighestIndex = null; // newest loaded (top of list)
+let historyLowestIndex = null; // oldest loaded (bottom of list)
+let historySelectedIndex = null;
+let historyFetchingUp = false;
+let historyFetchingDown = false;
+
+function rippleTimeToStr(t) {
+  const d = new Date((t + RIPPLE_EPOCH) * 1000);
+  const pad = (n) => String(n).padStart(2, "0");
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
+  );
+}
+
+function openHistory() {
+  if (historyOpen) return;
+  historyOpen = true;
+  historyBackdrop.classList.add("active");
+  historyModal.classList.add("active");
+  // If list is empty, load current ledgers
+  if (historyList.children.length === 0) {
+    const latestMatch = ledgerIndexEl.textContent.match(/#(\d+)/);
+    if (latestMatch) {
+      const idx = parseInt(latestMatch[1], 10);
+      loadLedgersAround(idx);
+    }
+  }
+}
+
+function closeHistory() {
+  if (!historyOpen) return;
+  historyModal.classList.remove("active");
+  historyBackdrop.classList.remove("active");
+  historyOpen = false;
+}
+
+historyBtn.addEventListener("click", openHistory);
+historyClose.addEventListener("click", closeHistory);
+historyBackdrop.addEventListener("click", (e) => {
+  if (e.target === historyBackdrop) closeHistory();
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && historyOpen) closeHistory();
+});
+
+/** Render a single ledger card element */
+function renderLedgerCard(ledger, highlight = false) {
+  const el = document.createElement("div");
+  el.className = "history-ledger";
+  el.dataset.ledgerIndex = ledger.ledger_index;
+  if (highlight) el.classList.add("selected");
+
+  const txs = ledger.transactions || [];
+  const dateStr = ledger.close_time
+    ? rippleTimeToStr(ledger.close_time)
+    : "Unknown";
+
+  el.innerHTML = `
+    <div class="ledger-head">
+      <span class="ledger-idx">LEDGER #${ledger.ledger_index}</span>
+      <span class="ledger-date">${dateStr}</span>
+    </div>
+    <div class="ledger-txcount">${txs.length} transaction${txs.length !== 1 ? "s" : ""}</div>
+    <div class="tx-details"></div>
+  `;
+
+  el.addEventListener("click", () => {
+    const isExpanded = el.classList.contains("expanded");
+    if (isExpanded) {
+      el.classList.remove("expanded");
+      return;
+    }
+    el.classList.add("expanded");
+    const detailsEl = el.querySelector(".tx-details");
+    if (detailsEl.children.length > 0) return;
+
+    if (txs.length === 0) {
+      detailsEl.innerHTML =
+        '<div style="color:#6699aa;font-size:10px;">No transactions in this ledger</div>';
+      return;
+    }
+
+    let html = "";
+    const shown = txs.slice(0, 50);
+    for (const raw of shown) {
+      const inner = typeof raw === "object" ? raw.tx_json || raw.tx || raw : {};
+      const txType = inner.TransactionType || "Unknown";
+      const color = TX_COLORS[txType] || DEFAULT_COLOR;
+      const hex = "#" + color.getHexString();
+      const hash = (raw.hash || inner.hash || "--").substring(0, 16) + "...";
+      const account = (inner.Account || "--").substring(0, 14) + "...";
+      const dest = inner.Destination
+        ? inner.Destination.substring(0, 14) + "..."
+        : "";
+      const amt = inner.Amount || inner.DeliverMax || "";
+      let amtStr = "";
+      if (typeof amt === "string" && amt !== "--" && amt) {
+        amtStr = (parseInt(amt, 10) / 1_000_000).toFixed(2) + " XRP";
+      } else if (amt && amt.value) {
+        amtStr = amt.value + " " + amt.currency;
+      }
+      html += `<div class="tx-row">
+        <span class="tx-type" style="color:${hex}">${txType}</span>
+        <span class="tx-hash">${hash}</span>
+        <span class="tx-acct">${account}</span>
+        ${dest ? `<span class="tx-acct">${dest}</span>` : ""}
+        ${amtStr ? `<span style="color:#aaddcc">${amtStr}</span>` : ""}
+      </div>`;
+    }
+    if (txs.length > 50) {
+      html += `<div style="color:#6699aa;padding:4px;font-size:10px;">... and ${txs.length - 50} more</div>`;
+    }
+    detailsEl.innerHTML = html;
+  });
+
+  return el;
+}
+
+/** Fetch a batch of ledgers and insert them into the list.
+ *  position: "top" = prepend (newer), "bottom" = append (older), "replace" = clear and center */
+async function fetchAndInsert(centerIdx, count, position) {
+  historyLoading.classList.add("active");
+  historyStatus.textContent = "Fetching...";
+  try {
+    const ledgers = await xrplClient.getLedgerRange(centerIdx, count);
+    if (ledgers.length === 0) {
+      historyStatus.textContent = "No ledgers found";
+      historyLoading.classList.remove("active");
+      return;
+    }
+    // Sort descending (newest first)
+    ledgers.sort((a, b) => b.ledger_index - a.ledger_index);
+
+    // Deduplicate against what's already in the list
+    const existing = new Set(
+      Array.from(historyList.querySelectorAll(".history-ledger")).map(
+        (el) => el.dataset.ledgerIndex,
+      ),
+    );
+
+    const fragment = document.createDocumentFragment();
+    for (const ledger of ledgers) {
+      if (existing.has(String(ledger.ledger_index))) continue;
+      const isSelected = ledger.ledger_index === historySelectedIndex;
+      const card = renderLedgerCard(ledger, isSelected);
+      fragment.appendChild(card);
+
+      if (!historyHighestIndex || ledger.ledger_index > historyHighestIndex) {
+        historyHighestIndex = ledger.ledger_index;
+      }
+      if (!historyLowestIndex || ledger.ledger_index < historyLowestIndex) {
+        historyLowestIndex = ledger.ledger_index;
+      }
+    }
+
+    if (position === "replace") {
+      historyList.innerHTML = "";
+      historyHighestIndex = null;
+      historyLowestIndex = null;
+      for (const ledger of ledgers) {
+        if (!historyHighestIndex || ledger.ledger_index > historyHighestIndex)
+          historyHighestIndex = ledger.ledger_index;
+        if (!historyLowestIndex || ledger.ledger_index < historyLowestIndex)
+          historyLowestIndex = ledger.ledger_index;
+      }
+      // Re-render all since we cleared
+      for (const ledger of ledgers) {
+        const isSelected = ledger.ledger_index === historySelectedIndex;
+        historyList.appendChild(renderLedgerCard(ledger, isSelected));
+      }
+    } else if (position === "top") {
+      const scrollHeightBefore = historyList.scrollHeight;
+      historyList.prepend(fragment);
+      // Preserve scroll position after prepending
+      historyList.scrollTop += historyList.scrollHeight - scrollHeightBefore;
+    } else {
+      historyList.appendChild(fragment);
+    }
+
+    historyStatus.textContent = "";
+  } catch (err) {
+    console.error("History fetch error:", err);
+    historyStatus.textContent = "Error fetching ledgers";
+  }
+  historyLoading.classList.remove("active");
+}
+
+/** Load ledgers around a target index, highlight it, scroll to center */
+async function loadLedgersAround(targetIdx, highlight = false) {
+  historySelectedIndex = highlight ? targetIdx : null;
+  await fetchAndInsert(targetIdx, 15, "replace");
+  // Scroll to the selected card
+  if (highlight) {
+    requestAnimationFrame(() => {
+      const sel = historyList.querySelector(".history-ledger.selected");
+      if (sel) sel.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
+}
+
+/** Infinite scroll — both directions */
+historyList.addEventListener("scroll", async () => {
+  const { scrollTop, scrollHeight, clientHeight } = historyList;
+
+  // Scroll near bottom → load older (lower index)
+  if (
+    scrollHeight - scrollTop - clientHeight < 100 &&
+    !historyFetchingDown &&
+    historyLowestIndex
+  ) {
+    historyFetchingDown = true;
+    await fetchAndInsert(historyLowestIndex - 5, 10, "bottom");
+    historyFetchingDown = false;
+  }
+
+  // Scroll near top → load newer (higher index)
+  if (scrollTop < 100 && !historyFetchingUp && historyHighestIndex) {
+    historyFetchingUp = true;
+    await fetchAndInsert(historyHighestIndex + 5, 10, "top");
+    historyFetchingUp = false;
+  }
+});
+
+/** Search handler */
+historyGo.addEventListener("click", async () => {
+  const val = historyInput.value.trim();
+  if (!val) return;
+
+  // Pure number → ledger index
+  if (/^\d+$/.test(val)) {
+    const idx = parseInt(val, 10);
+    if (idx > 0) await loadLedgersAround(idx, true);
+    return;
+  }
+
+  // Try date/time — append T00:00:00 to date-only strings so JS parses as local time, not UTC
+  let dateStr = val;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) dateStr += "T00:00:00";
+  const date = new Date(dateStr);
+  if (isNaN(date.getTime())) {
+    historyStatus.textContent =
+      "Invalid format — use YYYY-MM-DD or YYYY-MM-DD HH:MM";
+    return;
+  }
+  if (date > new Date()) {
+    historyStatus.textContent = "Cannot search the future";
+    return;
+  }
+
+  historyStatus.textContent = "Searching for ledger at that date...";
+  try {
+    const idx = await xrplClient.ledgerIndexForDate(date);
+    await loadLedgersAround(idx, true);
+  } catch (err) {
+    console.error("Date lookup error:", err);
+    historyStatus.textContent = "Failed to find ledger for that date";
+  }
+});
+
+historyInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") historyGo.click();
+});
+
 xrplClient.on("connected", () => {
   ledgerStatusEl.textContent = "CONNECTED";
   ledgerStatusEl.className = "connected";
-  infoEl.textContent = "XRPL Mainnet connected";
+  // Show current network
+  const checkedNet = document.querySelector('input[name="network"]:checked');
+  const label = NETWORKS[checkedNet?.value]?.label || "Mainnet";
+  infoEl.textContent = `XRPL ${label} connected`;
 });
 
 xrplClient.on("disconnected", () => {
@@ -115,8 +655,10 @@ xrplClient.on("ledger", (ledger) => {
 
 // Fire a laser for each incoming transaction + accumulate for next block
 xrplClient.on("transaction", (tx) => {
-  const txType = tx.transaction?.TransactionType || "Payment";
-  txLasers.fire(blockchainRing.headWorldPos, txType);
+  if (!passesTxFilter(tx)) return;
+  const inner = tx.tx_json || tx.transaction || tx;
+  const txType = inner.TransactionType || "Payment";
+  txLasers.fire(blockchainRing.headWorldPos, txType, tx);
   ledgerBlocks.addTransaction(tx);
 });
 
