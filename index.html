@@ -1137,19 +1137,350 @@
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), var(--glow-c);
         pointer-events: none;
       }
+
+      /* ─── Planet Info Bubble (globe-view tooltip) ────────────── */
+      #planet-info-bubble {
+        position: fixed;
+        z-index: 9999;
+        display: none;
+        max-width: 260px;
+        background: rgba(0, 8, 20, 0.95);
+        border: 1px solid rgba(0, 229, 255, 0.25);
+        border-radius: 4px;
+        padding: 10px 13px;
+        font-family: var(--font);
+        font-size: 11px;
+        color: var(--text);
+        line-height: 1.55;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), var(--glow-c);
+        pointer-events: none;
+      }
+
+      .planet-info-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px; height: 18px;
+        font-size: 12px;
+        color: rgba(0, 229, 255, 0.35);
+        cursor: help;
+        transition: color 0.15s;
+        border-radius: 50%;
+        pointer-events: all;
+      }
+      .planet-info-icon:hover { color: var(--cyan); }
+
+      /* ─── Demo / Onboarding Button ──────────────────────────── */
+      #demo-btn {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(0,255,179,0.10));
+        border: 1px solid rgba(0,255,179,0.35);
+        color: var(--mint);
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        backdrop-filter: var(--blur);
+        border-radius: var(--radius);
+        height: 40px;
+        padding: 0 24px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.25s ease;
+        box-shadow: 0 0 20px rgba(0,255,179,0.1);
+        animation: demoPulse 2.5s ease-in-out infinite;
+      }
+      #demo-btn:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(0,255,179,0.18));
+        border-color: rgba(0,255,179,0.65);
+        box-shadow: 0 0 30px rgba(0,255,179,0.2);
+        transform: translateX(-50%) scale(1.03);
+      }
+      @keyframes demoPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(0,255,179,0.1); }
+        50% { box-shadow: 0 0 32px rgba(0,255,179,0.25); }
+      }
+
+      /* ─── Demo Highlight (pulsing border on existing buttons) ── */
+      .demo-highlight {
+        animation: demoHighlightPulse 1.2s ease-in-out infinite !important;
+        border-color: rgba(0,255,179,0.6) !important;
+        box-shadow: 0 0 20px rgba(0,255,179,0.25), inset 0 0 10px rgba(0,255,179,0.05) !important;
+      }
+      @keyframes demoHighlightPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(0,255,179,0.15); }
+        50% { box-shadow: 0 0 35px rgba(0,255,179,0.4), inset 0 0 15px rgba(0,255,179,0.08); }
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         DEMO / ONBOARDING OVERLAY
+         ═══════════════════════════════════════════════════════════ */
+      #demo-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 32px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+      #demo-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* Dim scrim behind the panel */
+      #demo-overlay::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at center bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.6) 100%);
+        pointer-events: none;
+      }
+
+      /* The dialog card */
+      #demo-card {
+        position: relative;
+        width: min(640px, 92vw);
+        background: rgba(0, 5, 18, 0.95);
+        border: 1px solid rgba(0, 255, 179, 0.22);
+        border-radius: 8px;
+        backdrop-filter: blur(24px);
+        box-shadow: 0 0 60px rgba(0, 255, 179, 0.08), 0 8px 40px rgba(0,0,0,0.5);
+        overflow: hidden;
+        font-family: var(--font);
+        color: var(--text);
+      }
+
+      /* Progress bar at top */
+      #demo-progress {
+        height: 3px;
+        background: rgba(0,255,179,0.08);
+        overflow: hidden;
+      }
+      #demo-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--cyan), var(--mint));
+        transition: width 0.4s ease;
+      }
+
+      /* Header row */
+      #demo-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px 0;
+      }
+
+      #demo-section-tag {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mint);
+        background: rgba(0,255,179,0.08);
+        border: 1px solid rgba(0,255,179,0.15);
+        border-radius: 3px;
+        padding: 3px 10px;
+      }
+
+      #demo-exit {
+        background: none;
+        border: 1px solid rgba(255,68,100,0.2);
+        color: rgba(255,68,100,0.5);
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 3px;
+        padding: 3px 10px;
+        transition: all 0.2s ease;
+      }
+      #demo-exit:hover {
+        color: var(--red);
+        border-color: rgba(255,68,100,0.45);
+        background: rgba(255,68,100,0.06);
+      }
+
+      /* Body content */
+      #demo-content {
+        padding: 16px 24px 12px;
+      }
+
+      #demo-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 1.5px;
+        margin: 0 0 12px;
+        text-shadow: 0 0 14px rgba(0,229,255,0.3);
+      }
+
+      #demo-body {
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--text);
+        max-height: 45vh;
+        overflow-y: auto;
+      }
+      #demo-body::-webkit-scrollbar { width: 4px; }
+      #demo-body::-webkit-scrollbar-track { background: transparent; }
+      #demo-body::-webkit-scrollbar-thumb {
+        background: rgba(0,229,255,0.18);
+        border-radius: 2px;
+      }
+
+      #demo-body strong { color: var(--mint); }
+      #demo-body em { color: rgba(0,229,255,0.6); font-style: italic; }
+      #demo-body kbd {
+        display: inline-block;
+        background: rgba(0,229,255,0.08);
+        border: 1px solid rgba(0,229,255,0.2);
+        border-radius: 3px;
+        padding: 1px 6px;
+        font-family: var(--font);
+        font-size: 11px;
+        color: var(--cyan);
+        margin: 0 2px;
+      }
+
+      /* Footer with nav */
+      #demo-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 20px 16px;
+        border-top: 1px solid rgba(0,255,179,0.08);
+      }
+
+      #demo-counter {
+        font-size: 11px;
+        color: var(--text-dim);
+        letter-spacing: 1px;
+        min-width: 60px;
+      }
+
+      #demo-nav {
+        display: flex;
+        gap: 8px;
+      }
+
+      .demo-nav-btn {
+        background: rgba(0,229,255,0.06);
+        border: 1px solid rgba(0,229,255,0.2);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        border-radius: 4px;
+        height: 36px;
+        min-width: 48px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        letter-spacing: 1px;
+      }
+      .demo-nav-btn:hover:not(:disabled) {
+        background: rgba(0,229,255,0.14);
+        border-color: rgba(0,229,255,0.45);
+        box-shadow: 0 0 14px rgba(0,229,255,0.15);
+      }
+      .demo-nav-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      #demo-next {
+        background: rgba(0,255,179,0.1);
+        border-color: rgba(0,255,179,0.3);
+        color: var(--mint);
+      }
+      #demo-next:hover:not(:disabled) {
+        background: rgba(0,255,179,0.2);
+        border-color: rgba(0,255,179,0.5);
+        box-shadow: 0 0 14px rgba(0,255,179,0.2);
+      }
+
+      /* ── Demo content classes ────────────────────────────────── */
+      .demo-pillars {
+        display: flex;
+        gap: 10px;
+        margin: 6px 0;
+      }
+      .demo-pillar {
+        flex: 1;
+        background: rgba(0,229,255,0.04);
+        border: 1px solid rgba(0,229,255,0.1);
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      .dp-icon {
+        font-size: 18px;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .demo-dot {
+        display: inline-block;
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+      .demo-legend-mini {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        font-size: 11px;
+        color: var(--text);
+      }
+      .demo-legend-mini span { display: inline-flex; align-items: center; }
+
+      .demo-tx-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 11px;
+      }
+      .demo-tx-grid > div {
+        display: flex;
+        align-items: flex-start;
+        gap: 5px;
+        padding: 4px 0;
+      }
+      .demo-tx-grid .demo-dot {
+        margin-top: 3px;
+        flex-shrink: 0;
+      }
     </style>
   </head>
   <body>
     <div id="overlay">
-      <h1>XRPL Visualizer</h1>
+      <h1>XRPL Visualizer <span class="planet-info-icon" data-planet-info="app">ⓘ</span></h1>
       <div id="info">Initializing...</div>
     </div>
 
     <div id="xrpl-status">
-      <div>XRPL <span id="net-label" class="net-label">MAINNET</span></div>
+      <div>XRPL <span id="net-label" class="net-label">MAINNET</span> <span class="planet-info-icon" data-planet-info="network">ⓘ</span></div>
       <div id="ledger-status" class="disconnected">DISCONNECTED</div>
       <div id="ledger-index">--</div>
-      <div id="tx-count">TX: --</div>
+      <div id="tx-count">TX: -- <span class="planet-info-icon" data-planet-info="tx-count">ⓘ</span></div>
     </div>
 
     <div id="filter-tags"></div>
@@ -1159,6 +1490,32 @@
     <button id="pause-btn" class="ui-btn" title="Pause/Resume (Space)">⏸</button>
     <button id="history-btn" class="ui-btn">History</button>
     <button id="filter-btn" class="ui-btn">⚙ Filters</button>
+    <button id="demo-btn" title="Interactive guided tour">▶ Demo</button>
+
+    <!-- Planet-view info bubble (shared tooltip for globe UI ⓘ icons) -->
+    <div id="planet-info-bubble"></div>
+
+    <!-- Demo / Onboarding Overlay -->
+    <div id="demo-overlay">
+      <div id="demo-card">
+        <div id="demo-progress"><div id="demo-progress-fill"></div></div>
+        <div id="demo-header">
+          <span id="demo-section-tag">INTRODUCTION</span>
+          <button id="demo-exit">✕ Quit</button>
+        </div>
+        <div id="demo-content">
+          <h2 id="demo-title"></h2>
+          <div id="demo-body"></div>
+        </div>
+        <div id="demo-footer">
+          <span id="demo-counter">1 / 14</span>
+          <div id="demo-nav">
+            <button class="demo-nav-btn" id="demo-prev">←</button>
+            <button class="demo-nav-btn" id="demo-next">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- History Modal -->
     <div id="history-backdrop"></div>
