@@ -39,6 +39,27 @@ const ARC_SEGMENTS = 32; // segments per arc curve
 const ARC_ALTITUDE = 1.04; // height of arc above Earth surface (radius 1)
 const TAIL_LENGTH = 0.35; // fraction of the arc visible as a fading tail
 
+const BASE_DOT_SIZE = 0.006;
+const MIN_SCALE = 0.5;
+const MAX_SCALE = 3.0;
+
+/** Convert an XRPL amount to a numeric drops value for sizing */
+function amountToDrops(amount) {
+  if (!amount) return 1_000_000; // 1 XRP default
+  if (typeof amount === "string") return parseInt(amount, 10) || 1_000_000;
+  // IOU — use a midrange default
+  return 5_000_000;
+}
+
+/** Map drops to a visual scale factor (log-based) */
+function dropsToScale(drops) {
+  // Range: ~0.001 XRP (1000 drops) to ~1M XRP (1e12 drops)
+  const logVal = Math.log10(Math.max(drops, 1000));
+  // log10(1000)=3, log10(1e12)=12 → normalize to [0,1]
+  const t = Math.min(1, Math.max(0, (logVal - 3) / 9));
+  return MIN_SCALE + t * (MAX_SCALE - MIN_SCALE);
+}
+
 // Reusable vectors
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -98,13 +119,17 @@ export class TransactionLasers {
     const material = new THREE.ShaderMaterial({
       uniforms: {
         color: { value: new THREE.Color(0xffffff) },
+        lineWidth: { value: 1.0 },
       },
       vertexShader: `
         attribute float alpha;
         varying float vAlpha;
+        uniform float lineWidth;
         void main() {
           vAlpha = alpha;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          gl_Position = projectionMatrix * mvPos;
+          gl_PointSize = lineWidth * 2.0;
         }
       `,
       fragmentShader: `
@@ -117,6 +142,7 @@ export class TransactionLasers {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      linewidth: 1,
     });
 
     const mesh = new THREE.Line(geometry, material);
@@ -143,14 +169,23 @@ export class TransactionLasers {
       lifetime: LASER_LIFETIME,
       originNorm: new THREE.Vector3(),
       targetNorm: new THREE.Vector3(),
+      txData: null, // full transaction info
+      scale: 1, // visual scale based on amount
     };
   }
 
-  fire(targetWorldPos, txType) {
+  fire(targetWorldPos, txType, txData) {
     const laser = this.pool.pop();
     if (!laser) return;
 
     const color = TX_COLORS[txType] || DEFAULT_COLOR;
+
+    // Calculate scale from amount
+    const inner = txData?.tx_json || txData?.transaction || txData || {};
+    const rawAmount =
+      inner.Amount || inner.DeliverMax || inner.TakerGets || inner.SendMax;
+    const drops = amountToDrops(rawAmount);
+    const scale = dropsToScale(drops);
 
     // Random point on Earth surface
     const theta = Math.random() * Math.PI * 2;
@@ -168,9 +203,13 @@ export class TransactionLasers {
     laser.age = 0;
     laser.lifetime = LASER_LIFETIME;
     laser.material.uniforms.color.value.copy(color);
+    laser.material.uniforms.lineWidth.value = scale;
     laser.dotMat.color.copy(color);
     laser.mesh.visible = true;
     laser.dot.visible = true;
+    laser.dot.scale.setScalar(scale);
+    laser.txData = txData || null;
+    laser.scale = scale;
 
     // Reset geometry
     laser.mesh.geometry.setDrawRange(0, 0);
@@ -195,6 +234,7 @@ export class TransactionLasers {
       if (t >= 1) {
         laser.mesh.visible = false;
         laser.dot.visible = false;
+        laser.txData = null;
         this.pool.push(laser);
         this.active.splice(i, 1);
         continue;
@@ -236,6 +276,20 @@ export class TransactionLasers {
       laser.dot.visible = globalFade > 0.1;
       laser.dotMat.opacity = globalFade;
     }
+  }
+
+  /** Raycast against active laser dots — returns txData or null */
+  getClickedLaser(raycaster) {
+    const dots = this.active
+      .filter((l) => l.dot.visible && l.txData)
+      .map((l) => l.dot);
+    if (dots.length === 0) return null;
+    const hits = raycaster.intersectObjects(dots);
+    if (hits.length === 0) return null;
+    // Find the laser that owns this dot
+    const hitDot = hits[0].object;
+    const laser = this.active.find((l) => l.dot === hitDot);
+    return laser?.txData || null;
   }
 }
 

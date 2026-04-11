@@ -52,6 +52,50 @@
       #xrpl-status .connected {
         color: #00ff88;
       }
+      #xrpl-status .net-label {
+        color: #00ccff;
+        font-size: 11px;
+        opacity: 0.8;
+      }
+      #filter-tags {
+        position: fixed;
+        top: 100px;
+        right: 20px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        justify-content: flex-end;
+        max-width: 260px;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .filter-tag {
+        display: inline-block;
+        font-family: "Courier New", monospace;
+        font-size: 9px;
+        letter-spacing: 0.5px;
+        padding: 2px 7px;
+        border-radius: 3px;
+        background: rgba(0, 170, 204, 0.12);
+        border: 1px solid rgba(0, 204, 255, 0.25);
+        color: rgba(0, 204, 255, 0.7);
+        white-space: nowrap;
+      }
+      .filter-tag.tag-net {
+        background: rgba(0, 255, 136, 0.1);
+        border-color: rgba(0, 255, 136, 0.3);
+        color: rgba(0, 255, 136, 0.8);
+      }
+      .filter-tag.tag-currency {
+        background: rgba(255, 204, 0, 0.1);
+        border-color: rgba(255, 204, 0, 0.3);
+        color: rgba(255, 204, 0, 0.8);
+      }
+      .filter-tag.tag-off {
+        background: rgba(255, 68, 68, 0.1);
+        border-color: rgba(255, 68, 68, 0.25);
+        color: rgba(255, 68, 68, 0.7);
+      }
       #lock-btn {
         position: fixed;
         bottom: 30px;
@@ -136,6 +180,427 @@
         cursor: pointer;
         font-family: "Courier New", monospace;
       }
+
+      /* Filter button */
+      #filter-btn {
+        position: fixed;
+        bottom: 30px;
+        left: 30px;
+        background: rgba(0, 170, 204, 0.15);
+        border: 1px solid rgba(0, 204, 255, 0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        padding: 8px 16px;
+        cursor: pointer;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        z-index: 10;
+        backdrop-filter: blur(4px);
+      }
+      #filter-btn:hover {
+        background: rgba(0, 170, 204, 0.3);
+        border-color: rgba(0, 204, 255, 0.8);
+      }
+
+      /* Filter panel */
+      #filter-panel {
+        position: fixed;
+        left: 20px;
+        bottom: 80px;
+        background: rgba(0, 10, 20, 0.92);
+        border: 1px solid rgba(0, 204, 255, 0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px;
+        padding: 16px 20px;
+        z-index: 20;
+        width: 280px;
+        max-height: 60vh;
+        overflow-y: auto;
+        backdrop-filter: blur(8px);
+        display: none;
+        line-height: 1.6;
+      }
+      #filter-panel.visible {
+        display: block;
+      }
+      #filter-panel h3 {
+        font-size: 12px;
+        color: #00ffcc;
+        margin: 0 0 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+      #filter-panel .section {
+        margin-bottom: 12px;
+        border-bottom: 1px solid rgba(0, 204, 255, 0.15);
+        padding-bottom: 10px;
+      }
+      #filter-panel .section:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+      #filter-panel .section-title {
+        color: #00aacc;
+        font-size: 11px;
+        margin-bottom: 6px;
+        letter-spacing: 1px;
+      }
+      #filter-panel label {
+        display: block;
+        cursor: pointer;
+        padding: 2px 0;
+        transition: color 0.2s;
+      }
+      #filter-panel label:hover {
+        color: #00ffcc;
+      }
+      #filter-panel input[type="radio"],
+      #filter-panel input[type="checkbox"] {
+        accent-color: #00ccff;
+        margin-right: 6px;
+      }
+      #filter-panel input[type="text"] {
+        background: rgba(0, 40, 60, 0.6);
+        border: 1px solid rgba(0, 204, 255, 0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px;
+        padding: 4px 8px;
+        width: 100%;
+        outline: none;
+      }
+      #filter-panel input[type="text"]:focus {
+        border-color: rgba(0, 204, 255, 0.7);
+      }
+      #filter-panel .close-btn {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        background: none;
+        border: none;
+        color: #00ccff;
+        font-size: 16px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+      }
+      #filter-panel .toggle-all {
+        color: #00aacc;
+        cursor: pointer;
+        font-size: 10px;
+        margin-left: 8px;
+      }
+      #filter-panel .toggle-all:hover {
+        color: #00ffcc;
+      }
+
+      /* Pause button */
+      #pause-btn {
+        position: fixed;
+        bottom: 30px;
+        right: 30px;
+        background: rgba(0, 170, 204, 0.15);
+        border: 1px solid rgba(0, 204, 255, 0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 14px;
+        width: 40px;
+        height: 40px;
+        cursor: pointer;
+        z-index: 10;
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      #pause-btn:hover {
+        background: rgba(0, 170, 204, 0.3);
+        border-color: rgba(0, 204, 255, 0.8);
+      }
+      #pause-btn.paused {
+        border-color: rgba(255, 170, 0, 0.6);
+        color: #ffaa00;
+        background: rgba(255, 170, 0, 0.12);
+      }
+
+      /* TX detail panel (reuse block-panel style) */
+      #tx-panel {
+        position: fixed;
+        left: 20px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(0, 10, 20, 0.85);
+        border: 1px solid rgba(0, 204, 255, 0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px;
+        padding: 16px 20px;
+        z-index: 20;
+        max-width: 340px;
+        max-height: 70vh;
+        overflow-y: auto;
+        backdrop-filter: blur(8px);
+        display: none;
+        line-height: 1.5;
+      }
+      #tx-panel.visible {
+        display: block;
+      }
+      #tx-panel h2 {
+        font-size: 13px;
+        color: #00ffcc;
+        margin: 0 0 10px;
+        letter-spacing: 1px;
+      }
+      #tx-panel .field {
+        margin-bottom: 4px;
+      }
+      #tx-panel .label {
+        color: #00aacc;
+      }
+      #tx-panel .close-btn {
+        position: absolute;
+        top: 8px;
+        right: 10px;
+        background: none;
+        border: none;
+        color: #00ccff;
+        font-size: 16px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+      }
+
+      /* History button */
+      #history-btn {
+        position: fixed;
+        bottom: 30px;
+        right: 80px;
+        background: rgba(0, 170, 204, 0.15);
+        border: 1px solid rgba(0, 204, 255, 0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        padding: 8px 14px;
+        cursor: pointer;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        z-index: 10;
+        backdrop-filter: blur(4px);
+      }
+      #history-btn:hover {
+        background: rgba(0, 170, 204, 0.3);
+        border-color: rgba(0, 204, 255, 0.8);
+      }
+
+      /* History modal backdrop */
+      #history-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(12px);
+        z-index: 50;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.5s ease;
+      }
+      #history-backdrop.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* History modal */
+      #history-modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.85);
+        width: min(700px, 90vw);
+        max-height: 85vh;
+        background: rgba(0, 10, 20, 0.95);
+        border: 1px solid rgba(0, 204, 255, 0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 11px;
+        z-index: 51;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.4s ease,
+          transform 0.4s ease;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      #history-modal.active {
+        opacity: 1;
+        pointer-events: all;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      #history-modal .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 20px 12px;
+        border-bottom: 1px solid rgba(0, 204, 255, 0.15);
+      }
+      #history-modal .modal-header h2 {
+        font-size: 14px;
+        color: #00ffcc;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 0;
+      }
+      #history-modal .close-btn {
+        background: none;
+        border: none;
+        color: #00ccff;
+        font-size: 18px;
+        cursor: pointer;
+        font-family: "Courier New", monospace;
+      }
+
+      /* Search bar inside modal */
+      #history-search {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 20px;
+        border-bottom: 1px solid rgba(0, 204, 255, 0.1);
+      }
+      #history-input {
+        flex: 1;
+        background: rgba(0, 40, 60, 0.7);
+        border: 1px solid rgba(0, 204, 255, 0.3);
+        color: #c0e8f0;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        padding: 8px 12px;
+        outline: none;
+      }
+      #history-input:focus {
+        border-color: rgba(0, 204, 255, 0.7);
+      }
+      #history-go {
+        background: rgba(0, 170, 204, 0.15);
+        border: 1px solid rgba(0, 204, 255, 0.4);
+        color: #00ccff;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        padding: 8px 16px;
+        cursor: pointer;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      #history-go:hover {
+        background: rgba(0, 170, 204, 0.3);
+      }
+      #history-status {
+        color: #00aacc;
+        font-size: 10px;
+        min-width: 80px;
+        text-align: right;
+      }
+
+      /* Ledger list (infinite scroll container) */
+      #history-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 8px 20px;
+        min-height: 200px;
+      }
+      #history-list::-webkit-scrollbar {
+        width: 6px;
+      }
+      #history-list::-webkit-scrollbar-track {
+        background: rgba(0, 20, 40, 0.5);
+      }
+      #history-list::-webkit-scrollbar-thumb {
+        background: rgba(0, 204, 255, 0.25);
+        border-radius: 3px;
+      }
+      .history-ledger {
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        background: rgba(0, 40, 60, 0.3);
+        border: 1px solid rgba(0, 204, 255, 0.1);
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .history-ledger:hover {
+        border-color: rgba(0, 204, 255, 0.4);
+        background: rgba(0, 60, 90, 0.3);
+      }
+      .history-ledger.selected {
+        border-color: rgba(0, 255, 204, 0.6);
+        background: rgba(0, 80, 100, 0.4);
+        box-shadow: 0 0 12px rgba(0, 255, 204, 0.15);
+      }
+      .history-ledger.selected .ledger-idx {
+        color: #00ffd5;
+        text-shadow: 0 0 6px rgba(0, 255, 204, 0.4);
+      }
+      .history-ledger .ledger-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .history-ledger .ledger-idx {
+        color: #00ffcc;
+        font-size: 12px;
+        letter-spacing: 1px;
+      }
+      .history-ledger .ledger-date {
+        color: #00aacc;
+        font-size: 10px;
+      }
+      .history-ledger .ledger-txcount {
+        color: #88bbcc;
+        font-size: 10px;
+      }
+      /* Expanded tx list inside a ledger card */
+      .history-ledger .tx-details {
+        display: none;
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px solid rgba(0, 204, 255, 0.1);
+        max-height: 300px;
+        overflow-y: auto;
+      }
+      .history-ledger.expanded .tx-details {
+        display: block;
+      }
+      .history-ledger .tx-row {
+        display: flex;
+        gap: 8px;
+        padding: 3px 0;
+        font-size: 10px;
+        border-bottom: 1px solid rgba(0, 204, 255, 0.05);
+      }
+      .history-ledger .tx-row .tx-type {
+        min-width: 110px;
+        font-weight: bold;
+      }
+      .history-ledger .tx-row .tx-hash {
+        color: #6699aa;
+      }
+      .history-ledger .tx-row .tx-acct {
+        color: #88aacc;
+      }
+      #history-loading {
+        text-align: center;
+        padding: 16px;
+        color: #00aacc;
+        font-size: 11px;
+        display: none;
+      }
+      #history-loading.active {
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -144,12 +609,323 @@
       <div id="info">Initializing...</div>
     </div>
     <div id="xrpl-status">
-      <div>XRPL LEDGER</div>
+      <div>XRPL <span id="net-label" class="net-label">MAINNET</span></div>
       <div id="ledger-status" class="disconnected">DISCONNECTED</div>
       <div id="ledger-index">--</div>
       <div id="tx-count">TX: --</div>
     </div>
+    <div id="filter-tags"></div>
     <button id="lock-btn">Re-lock Camera</button>
+
+    <button id="pause-btn" title="Pause/Resume">⏸</button>
+    <button id="history-btn">History</button>
+
+    <div id="history-backdrop"></div>
+    <div id="history-modal">
+      <div class="modal-header">
+        <h2>Ledger History</h2>
+        <button class="close-btn" id="history-close">&times;</button>
+      </div>
+      <div id="history-search">
+        <input
+          id="history-input"
+          type="text"
+          placeholder="Date (YYYY-MM-DD HH:MM) or Ledger #"
+        />
+        <button id="history-go">Search</button>
+        <span id="history-status"></span>
+      </div>
+      <div id="history-list"></div>
+      <div id="history-loading">Loading ledgers...</div>
+    </div>
+
+    <div id="tx-panel">
+      <button class="close-btn" id="tx-panel-close">&times;</button>
+      <h2 id="tx-title">TRANSACTION</h2>
+      <div id="tx-content"></div>
+    </div>
+
+    <button id="filter-btn">⚙ Filters</button>
+    <div id="filter-panel">
+      <button class="close-btn" id="filter-panel-close">&times;</button>
+      <h3>Filters</h3>
+
+      <div class="section">
+        <div class="section-title">NETWORK</div>
+        <label
+          ><input type="radio" name="network" value="mainnet" checked />
+          Mainnet</label
+        >
+        <label
+          ><input type="radio" name="network" value="testnet" /> Testnet</label
+        >
+        <label
+          ><input type="radio" name="network" value="devnet" /> Devnet</label
+        >
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          TRANSACTION TYPES
+          <span class="toggle-all" id="toggle-tx-types">[all]</span>
+        </div>
+        <div id="tx-type-filters">
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="Payment"
+              checked
+            />
+            Payment</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="OfferCreate"
+              checked
+            />
+            OfferCreate</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="OfferCancel"
+              checked
+            />
+            OfferCancel</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="TrustSet"
+              checked
+            />
+            TrustSet</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="AccountSet"
+              checked
+            />
+            AccountSet</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="NFTokenMint"
+              checked
+            />
+            NFTokenMint</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="NFTokenBurn"
+              checked
+            />
+            NFTokenBurn</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="NFTokenCreateOffer"
+              checked
+            />
+            NFTokenCreateOffer</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="NFTokenAcceptOffer"
+              checked
+            />
+            NFTokenAcceptOffer</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="URITokenMint"
+              checked
+            />
+            URITokenMint</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="EscrowCreate"
+              checked
+            />
+            EscrowCreate</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="EscrowFinish"
+              checked
+            />
+            EscrowFinish</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="EscrowCancel"
+              checked
+            />
+            EscrowCancel</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="CheckCreate"
+              checked
+            />
+            CheckCreate</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="CheckCash"
+              checked
+            />
+            CheckCash</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="CheckCancel"
+              checked
+            />
+            CheckCancel</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="PaymentChannelCreate"
+              checked
+            />
+            PayChanCreate</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="PaymentChannelClaim"
+              checked
+            />
+            PayChanClaim</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="PaymentChannelFund"
+              checked
+            />
+            PayChanFund</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="AMMCreate"
+              checked
+            />
+            AMMCreate</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="AMMDeposit"
+              checked
+            />
+            AMMDeposit</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="AMMWithdraw"
+              checked
+            />
+            AMMWithdraw</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="AMMVote"
+              checked
+            />
+            AMMVote</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="SetRegularKey"
+              checked
+            />
+            SetRegularKey</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="SignerListSet"
+              checked
+            />
+            SignerListSet</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="DepositPreauth"
+              checked
+            />
+            DepositPreauth</label
+          >
+          <label
+            ><input
+              type="checkbox"
+              class="tx-type-cb"
+              value="Clawback"
+              checked
+            />
+            Clawback</label
+          >
+        </div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">CURRENCY</div>
+        <input
+          type="text"
+          id="currency-filter"
+          placeholder="e.g. XRP, USD, EUR (empty = all)"
+        />
+      </div>
+    </div>
+
     <div id="block-panel">
       <button class="close-btn" id="block-panel-close">&times;</button>
       <h2 id="block-title">LEDGER BLOCK</h2>
