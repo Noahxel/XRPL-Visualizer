@@ -2,6 +2,7 @@ import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
+import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
@@ -679,6 +680,9 @@ xrplClient.on("ledger", (ledger) => {
   ledgerIndexEl.textContent = `LEDGER #${ledger.ledger_index}`;
   txCountEl.textContent = `TX: ${ledger.txn_count ?? "--"}`;
 
+  // Notify tutorial of new ledger
+  notifyLedger();
+
   // Snapshot pending txs now, but delay block creation until all laser
   // animations for this ledger have completed (LASER_LIFETIME = 2000ms + buffer).
   const pendingSnapshot = ledgerBlocks.snapshotPending();
@@ -704,3 +708,56 @@ xrplClient.on("transaction", (tx) => {
 // Start
 animate();
 xrplClient.connect();
+
+// ========= PLANET VIEW INFO BUBBLES =========
+const PLANET_INFO = {
+  app: "XRPL Visualizer displays the XRP Ledger in real-time 3D. Watch transactions fly as glowing arcs, see ledger blocks form on the blockchain ring, and dive into City View for a detailed look inside each block.",
+  network: "The XRPL network you're connected to. Mainnet is the real, live blockchain. Testnet and Devnet are testing environments with no real value.",
+  "tx-count": "Number of transactions in the latest closed ledger. The XRPL processes thousands of transactions every few seconds.",
+};
+
+const planetBubble = document.getElementById("planet-info-bubble");
+
+document.addEventListener("mouseenter", (e) => {
+  const icon = e.target.closest("[data-planet-info]");
+  if (!icon || !planetBubble) return;
+  const key = icon.dataset.planetInfo;
+  const text = PLANET_INFO[key];
+  if (!text) return;
+
+  planetBubble.textContent = text;
+  planetBubble.style.display = "block";
+  const r = icon.getBoundingClientRect();
+  let left = r.right + 8;
+  let top = r.top - 4;
+  // If it overflows the right edge, flip left
+  if (left + 260 > window.innerWidth) left = r.left - 268;
+  if (top + 60 > window.innerHeight) top = window.innerHeight - 70;
+  if (top < 8) top = 8;
+  planetBubble.style.left = left + "px";
+  planetBubble.style.top = top + "px";
+}, true);
+
+document.addEventListener("mouseleave", (e) => {
+  if (e.target.closest("[data-planet-info]") && planetBubble) {
+    planetBubble.style.display = "none";
+  }
+}, true);
+
+// ========= DEMO / ONBOARDING =========
+initTutorial({
+  camera,
+  controls,
+  earth,
+  blockchainRing,
+  txLasers,
+  ledgerBlocks,
+  setPaused,
+  isPaused,
+  lockCamera,
+  cityView,
+});
+
+document.getElementById("demo-btn").addEventListener("click", () => {
+  openTutorial();
+});
