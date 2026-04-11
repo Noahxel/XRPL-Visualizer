@@ -14,6 +14,7 @@ const FULL      = CELL + GAP;
 const MIN_H     = 12;
 const MAX_H     = 110;
 const BUILD_DUR = 2.0;
+const FILTER_DUR = 0.45; // seconds to shrink/grow when filtering
 
 /* ── Helpers ── */
 function amtDrops(a) {
@@ -27,8 +28,72 @@ function dropsT(d) {
 function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
+function fmtXRP(drops) {
+  return (parseInt(drops, 10) / 1e6).toFixed(6) + " XRP";
+}
+function fmtAmount(a) {
+  if (!a || a === "--") return "--";
+  if (typeof a === "string") return fmtXRP(a);
+  if (a.value && a.currency) return esc(a.value) + " " + esc(a.currency);
+  return "--";
+}
 
-/* ─── Subtle ground grid shader ──────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   TRANSACTION TYPE DESCRIPTIONS  (info-bubble content)
+   ═══════════════════════════════════════════════════════════════════════════ */
+const TX_DESCRIPTIONS = {
+  Payment:              "Transfers XRP or issued tokens from one account to another. The most common transaction on the XRPL.",
+  OfferCreate:          "Places a trade order on the XRPL's built-in decentralized exchange (DEX) to buy or sell tokens.",
+  OfferCancel:          "Cancels an existing trade order previously placed on the DEX.",
+  TrustSet:             "Creates or modifies a trust line, which authorizes an account to hold a specific issued token.",
+  AccountSet:           "Modifies properties of the sending account, such as email hash, domain, or flags like RequireAuth.",
+  NFTokenMint:          "Creates (mints) a new non-fungible token (NFT) on the XRPL.",
+  NFTokenBurn:          "Permanently destroys an NFT, removing it from the ledger.",
+  NFTokenCreateOffer:   "Creates a buy or sell offer for an NFT on the XRPL's native NFT marketplace.",
+  NFTokenAcceptOffer:   "Accepts an existing buy or sell offer for an NFT, completing the trade.",
+  URITokenMint:         "Mints a URI token — an NFT variant that includes an on-ledger URI pointing to metadata.",
+  EscrowCreate:         "Locks XRP in escrow with time-based or crypto-condition release requirements.",
+  EscrowFinish:         "Completes an escrow, releasing the locked XRP to the destination once conditions are met.",
+  EscrowCancel:         "Cancels an expired or unfinished escrow, returning the XRP to the original sender.",
+  CheckCreate:          "Creates a deferred payment (check) that the destination can cash later.",
+  CheckCash:            "Cashes a check, receiving the XRP or token payment from the check creator.",
+  CheckCancel:          "Cancels an outstanding check before it has been cashed.",
+  PaymentChannelCreate: "Opens a payment channel for fast, off-ledger micro-payments between two accounts.",
+  PaymentChannelClaim:  "Claims XRP from a payment channel using a signed authorization from the channel owner.",
+  PaymentChannelFund:   "Adds more XRP to an existing payment channel, extending its capacity.",
+  AMMCreate:            "Creates a new Automated Market Maker (AMM) pool for a token pair on the DEX.",
+  AMMDeposit:           "Deposits tokens into an existing AMM pool in exchange for LP tokens.",
+  AMMWithdraw:          "Withdraws tokens from an AMM pool by redeeming LP tokens.",
+  AMMVote:              "Votes on the trading fee for an AMM pool. LPs with larger stakes have more voting power.",
+  SetRegularKey:        "Assigns a secondary key pair (regular key) that can authorize future transactions for the account.",
+  SignerListSet:        "Configures multi-signing for an account by setting a list of authorized signer addresses and weights.",
+  DepositPreauth:       "Pre-authorizes a specific account to send payments, useful when the account requires deposit authorization.",
+  Clawback:             "Allows a token issuer to claw back (reclaim) tokens from a holder's account.",
+};
+
+const FIELD_DESCRIPTIONS = {
+  "Transaction Type": "The kind of operation this transaction performs on the XRPL. Each type has specific rules and effects.",
+  "Hash":             "A unique 64-character hexadecimal identifier (SHA-512Half) that uniquely identifies this transaction on the ledger.",
+  "Account":          "The XRPL account (r-address) that initiated and signed this transaction.",
+  "Destination":      "The target account that will receive the payment, escrow, check, or other delivered value.",
+  "Amount":           "The value being transferred. Shown in XRP (drops ÷ 1,000,000) or as issued currency value + code.",
+  "Fee":              "The network fee paid in XRP to submit this transaction. Fees are burned (destroyed), reducing total XRP supply. Minimum is typically 12 drops (0.000012 XRP).",
+  "Result":           "The engine result code from the XRPL node. 'tesSUCCESS' means the transaction was applied successfully.",
+  "Building Height":  "The 3D building height represents the transaction amount on a logarithmic scale. Taller = higher value.",
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   AXIS LABEL DESCRIPTIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const AXIS_DESCRIPTIONS = {
+  x: "Transactions are placed along the X axis by grid column. Larger transactions occupy more columns.",
+  y: "The Y axis (height) represents the transaction amount on a logarithmic scale. Taller buildings = higher value transfers.",
+  z: "Transactions are placed along the Z axis by grid row. The layout fills rows front-to-back, largest first.",
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SUBTLE GROUND GRID SHADER
+   ═══════════════════════════════════════════════════════════════════════════ */
 const GRID_V = /* glsl */ `
   varying vec2 vWorld;
   void main() {
@@ -37,7 +102,6 @@ const GRID_V = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
-
 const GRID_F = /* glsl */ `
   uniform float uFull;
   uniform float uReveal;
@@ -59,22 +123,20 @@ const GRID_F = /* glsl */ `
 
 /* ═══════════════════════════════════════════════════════════════════════════
    BUILDING SHAPE GENERATORS
-   Each returns an Array of BufferGeometry with base at Y = 0.
    ═══════════════════════════════════════════════════════════════════════════ */
 function makeSimpleTower(w, d, h) {
   const geo = new THREE.BoxGeometry(w, h, d);
   geo.translate(0, h / 2, 0);
   return [geo];
 }
-
 function makeSteppedTower(w, d, h) {
-  const steps  = h > 65 ? 3 : 2;
-  const fracs  = steps === 3 ? [0.38, 0.32, 0.30] : [0.48, 0.52];
-  const shrink = steps === 3 ? [1.0, 0.72, 0.48]  : [1.0, 0.65];
-  const parts  = [];
+  const steps = h > 65 ? 3 : 2;
+  const fracs = steps === 3 ? [0.38, 0.32, 0.30] : [0.48, 0.52];
+  const shrink = steps === 3 ? [1.0, 0.72, 0.48] : [1.0, 0.65];
+  const parts = [];
   let y = 0;
   for (let s = 0; s < steps; s++) {
-    const sh  = h * fracs[s];
+    const sh = h * fracs[s];
     const geo = new THREE.BoxGeometry(w * shrink[s], sh, d * shrink[s]);
     geo.translate(0, y + sh / 2, 0);
     parts.push(geo);
@@ -82,47 +144,39 @@ function makeSteppedTower(w, d, h) {
   }
   return parts;
 }
-
 function makePodiumTower(w, d, h) {
-  const podH = h * 0.22;
-  const tH   = h - podH;
-  const pod   = new THREE.BoxGeometry(w * 1.2, podH, d * 1.2);
+  const podH = h * 0.22, tH = h - podH;
+  const pod = new THREE.BoxGeometry(w * 1.2, podH, d * 1.2);
   pod.translate(0, podH / 2, 0);
   const tower = new THREE.BoxGeometry(w * 0.52, tH, d * 0.52);
   tower.translate(0, podH + tH / 2, 0);
   return [pod, tower];
 }
-
 function makeLShape(w, d, h) {
   const wingH = h * (0.3 + Math.random() * 0.2);
-  const main  = new THREE.BoxGeometry(w * 0.45, h, d * 0.85);
+  const main = new THREE.BoxGeometry(w * 0.45, h, d * 0.85);
   main.translate(-w * 0.2, h / 2, 0);
   const wing = new THREE.BoxGeometry(w * 0.85, wingH, d * 0.4);
   wing.translate(0, wingH / 2, -d * 0.22);
   return [main, wing];
 }
-
 function makeCylindricalTower(w, d, h) {
-  const r   = Math.min(w, d) * 0.42;
+  const r = Math.min(w, d) * 0.42;
   const geo = new THREE.CylinderGeometry(r * 0.88, r, h, 16);
   geo.translate(0, h / 2, 0);
   return [geo];
 }
-
 function makeTowerWithSpire(w, d, h) {
-  const bodyH = h * 0.8;
-  const spH   = h * 0.28;
-  const body  = new THREE.BoxGeometry(w, bodyH, d);
+  const bodyH = h * 0.8, spH = h * 0.28;
+  const body = new THREE.BoxGeometry(w, bodyH, d);
   body.translate(0, bodyH / 2, 0);
   const spire = new THREE.CylinderGeometry(0.2, w * 0.1, spH, 6);
   spire.translate(0, bodyH + spH / 2, 0);
   return [body, spire];
 }
-
 function makeTwinTower(w, d, h) {
-  const gap = w * 0.1;
-  const tw  = (w - gap) / 2;
-  const h2  = h * (0.72 + Math.random() * 0.2);
+  const gap = w * 0.1, tw = (w - gap) / 2;
+  const h2 = h * (0.72 + Math.random() * 0.2);
   const podH = Math.min(h, h2) * 0.12;
   const pod = new THREE.BoxGeometry(w * 0.95, podH, d * 0.95);
   pod.translate(0, podH / 2, 0);
@@ -132,8 +186,6 @@ function makeTwinTower(w, d, h) {
   t2.translate(tw / 2 + gap / 2, podH + (h2 - podH) / 2, 0);
   return [pod, t1, t2];
 }
-
-/** Select building shape based on height and randomness. */
 function makeBuildingParts(w, d, h) {
   const r = Math.random();
   if (h > 75) {
@@ -171,12 +223,21 @@ export class CityView {
     this._gridReveal = 0;
     this._allMeshes  = [];
 
+    /* Filter state */
+    this._filters = {
+      types: new Set(),   // empty = all pass
+      minAmount: 0,
+      maxAmount: Infinity,
+    };
+    this._allTxTypes = [];
+
     this._setupRenderer();
     this._setupScene();
     this._setupCamera();
     this._setupPost();
     this._setupControls();
     this._setupRaycast();
+    this._setupFilterUI();
   }
 
   /* ── Renderer ─────────────────────────────────────────────────────────── */
@@ -199,35 +260,31 @@ export class CityView {
 
   _addStars() {
     const count = 8000;
-    const geo   = new THREE.BufferGeometry();
-    const pos   = new Float32Array(count * 3);
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
     for (let i = 0; i < count * 3; i += 3) {
-      const r     = 50 + Math.random() * 200;
+      const r = 50 + Math.random() * 200;
       const theta = Math.random() * Math.PI * 2;
-      const phi   = Math.acos(2 * Math.random() - 1);
+      const phi = Math.acos(2 * Math.random() - 1);
       pos[i]     = r * Math.sin(phi) * Math.cos(theta);
       pos[i + 1] = r * Math.sin(phi) * Math.sin(theta);
       pos[i + 2] = r * Math.cos(phi);
     }
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.15 });
-    this.scene.add(new THREE.Points(geo, mat));
+    this.scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.15 })));
   }
 
   /* ── Camera ───────────────────────────────────────────────────────────── */
   _setupCamera() {
-    this.camera = new THREE.PerspectiveCamera(
-      50, window.innerWidth / window.innerHeight, 0.5, 2000,
-    );
+    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 2000);
   }
 
-  /* ── Post-processing (subtle bloom) ───────────────────────────────────── */
+  /* ── Post-processing ──────────────────────────────────────────────────── */
   _setupPost() {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(
-      new THREE.Vector2(window.innerWidth, window.innerHeight),
-      0.3, 0.6, 0.55,
+      new THREE.Vector2(window.innerWidth, window.innerHeight), 0.3, 0.6, 0.55,
     );
     this.composer.addPass(this.bloom);
   }
@@ -235,10 +292,10 @@ export class CityView {
   /* ── Controls ─────────────────────────────────────────────────────────── */
   _setupControls() {
     this.controls = new OrbitControls(this.camera, this.canvas);
-    this.controls.enableDamping  = true;
-    this.controls.dampingFactor  = 0.06;
-    this.controls.minDistance    = 25;
-    this.controls.maxDistance    = 500;
+    this.controls.enableDamping = true;
+    this.controls.dampingFactor = 0.06;
+    this.controls.minDistance = 25;
+    this.controls.maxDistance = 700;
     this.controls.maxPolarAngle = Math.PI * 0.48;
     this.controls.minPolarAngle = Math.PI * 0.02;
     this.controls.target.set(0, 20, 0);
@@ -254,6 +311,174 @@ export class CityView {
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
+     FILTER UI  (created in JS, injected into #city-overlay)
+     ═════════════════════════════════════════════════════════════════════════ */
+  _setupFilterUI() {
+    const panel = document.getElementById("city-filter-panel");
+    if (!panel) return;
+    this._filterPanel = panel;
+
+    // Toggle
+    const toggleBtn = document.getElementById("city-filter-btn");
+    if (toggleBtn) {
+      toggleBtn.addEventListener("click", () => {
+        panel.classList.toggle("visible");
+      });
+    }
+
+    // Close
+    const closeBtn = document.getElementById("city-filter-close");
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        panel.classList.remove("visible");
+      });
+    }
+
+    // Axis info bubbles
+    document.querySelectorAll("[data-axis-info]").forEach(el => {
+      const key = el.getAttribute("data-axis-info");
+      el.addEventListener("mouseenter", () => this._showInfoBubble(el, AXIS_DESCRIPTIONS[key]));
+      el.addEventListener("mouseleave", () => this._hideInfoBubble());
+    });
+  }
+
+  /** Populate filter checkboxes from actual tx data */
+  _populateFilters(txs) {
+    const types = new Set(txs.map(tx => tx.type || "Payment"));
+    this._allTxTypes = [...types].sort();
+
+    const container = document.getElementById("city-type-filters");
+    if (!container) return;
+    container.innerHTML = "";
+
+    for (const t of this._allTxTypes) {
+      const color = TX_COLORS[t] || DEFAULT_COLOR;
+      const hex   = "#" + color.getHexString();
+      const lbl   = document.createElement("label");
+      lbl.className = "city-filter-label";
+      lbl.innerHTML = `<input type="checkbox" class="city-type-cb" value="${esc(t)}" checked />
+        <span style="color:${hex}">${esc(t)}</span>`;
+
+      // Info icon
+      if (TX_DESCRIPTIONS[t]) {
+        const info = document.createElement("span");
+        info.className = "city-info-icon";
+        info.textContent = "ⓘ";
+        info.addEventListener("mouseenter", () => this._showInfoBubble(info, TX_DESCRIPTIONS[t]));
+        info.addEventListener("mouseleave", () => this._hideInfoBubble());
+        lbl.appendChild(info);
+      }
+      container.appendChild(lbl);
+    }
+
+    // Wire up checkboxes
+    container.querySelectorAll(".city-type-cb").forEach(cb => {
+      cb.addEventListener("change", () => this._applyFilters());
+    });
+
+    // Toggle all
+    const toggleAll = document.getElementById("city-toggle-types");
+    if (toggleAll) {
+      toggleAll.addEventListener("click", () => {
+        const cbs = container.querySelectorAll(".city-type-cb");
+        const allChecked = [...cbs].every(c => c.checked);
+        cbs.forEach(c => { c.checked = !allChecked; });
+        toggleAll.textContent = allChecked ? "[all]" : "[none]";
+        this._applyFilters();
+      });
+    }
+
+    // Amount range
+    const minIn = document.getElementById("city-min-amount");
+    const maxIn = document.getElementById("city-max-amount");
+    if (minIn) minIn.addEventListener("input", () => this._applyFilters());
+    if (maxIn) maxIn.addEventListener("input", () => this._applyFilters());
+
+    // Field info bubbles
+    document.querySelectorAll("[data-field-info]").forEach(el => {
+      const key = el.getAttribute("data-field-info");
+      if (FIELD_DESCRIPTIONS[key]) {
+        el.addEventListener("mouseenter", () => this._showInfoBubble(el, FIELD_DESCRIPTIONS[key]));
+        el.addEventListener("mouseleave", () => this._hideInfoBubble());
+      }
+    });
+
+    this._filters.types.clear();
+    this._filters.minAmount = 0;
+    this._filters.maxAmount = Infinity;
+  }
+
+  _applyFilters() {
+    const container = document.getElementById("city-type-filters");
+    if (!container) return;
+
+    const checked = new Set(
+      [...container.querySelectorAll(".city-type-cb:checked")].map(c => c.value),
+    );
+    this._filters.types = checked.size === this._allTxTypes.length ? new Set() : checked;
+
+    const minIn = document.getElementById("city-min-amount");
+    const maxIn = document.getElementById("city-max-amount");
+    this._filters.minAmount = minIn && minIn.value ? parseFloat(minIn.value) * 1e6 : 0;
+    this._filters.maxAmount = maxIn && maxIn.value ? parseFloat(maxIn.value) * 1e6 : Infinity;
+
+    // Update each building's filter target
+    for (const b of this.buildings) {
+      b.filterTarget = this._txPassesFilter(b.data) ? 1 : 0;
+    }
+
+    this._updateFilterCount();
+  }
+
+  _txPassesFilter(tx) {
+    const t = tx.type || "Payment";
+    if (this._filters.types.size > 0 && !this._filters.types.has(t)) return false;
+    const drops = amtDrops(tx.amount);
+    if (drops < this._filters.minAmount) return false;
+    if (drops > this._filters.maxAmount) return false;
+    return true;
+  }
+
+  _updateFilterCount() {
+    const el = document.getElementById("city-filter-count");
+    if (!el) return;
+    const visible = this.buildings.filter(b => b.filterTarget === 1).length;
+    el.textContent = `${visible} / ${this.buildings.length}`;
+  }
+
+  /* ── Info bubble ──────────────────────────────────────────────────────── */
+  _showInfoBubble(anchor, text) {
+    let bubble = document.getElementById("city-info-bubble");
+    if (!bubble) {
+      bubble = document.createElement("div");
+      bubble.id = "city-info-bubble";
+      document.body.appendChild(bubble);
+    }
+    bubble.textContent = text;
+    bubble.style.display = "block";
+
+    const rect = anchor.getBoundingClientRect();
+    bubble.style.left = rect.left + "px";
+    bubble.style.top  = (rect.bottom + 6) + "px";
+
+    // Clamp to viewport
+    requestAnimationFrame(() => {
+      const br = bubble.getBoundingClientRect();
+      if (br.right > window.innerWidth - 10) {
+        bubble.style.left = (window.innerWidth - br.width - 10) + "px";
+      }
+      if (br.bottom > window.innerHeight - 10) {
+        bubble.style.top = (rect.top - br.height - 6) + "px";
+      }
+    });
+  }
+
+  _hideInfoBubble() {
+    const bubble = document.getElementById("city-info-bubble");
+    if (bubble) bubble.style.display = "none";
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════════
      PUBLIC API
      ═════════════════════════════════════════════════════════════════════════ */
   open(blockData) {
@@ -265,16 +490,19 @@ export class CityView {
 
     this._resize();
     this._build(blockData.transactions);
+    this._populateFilters(blockData.transactions);
+    this._updateFilterCount();
 
     const cx = ((this.gridCols - 1) * FULL) / 2;
     const cz = ((this.gridRows - 1) * FULL) / 2;
     this.controls.target.set(cx, 15, cz);
 
+    // Less zoomed-in: camera farther away
     this._dive = {
       active: true, t: 0,
-      from: new THREE.Vector3(cx, 340, cz + 10),
-      to:   new THREE.Vector3(cx + 55, 48, cz + 65),
-      look: new THREE.Vector3(cx, 15, cz),
+      from: new THREE.Vector3(cx, 450, cz + 15),
+      to:   new THREE.Vector3(cx + 90, 100, cz + 120),
+      look: new THREE.Vector3(cx, 10, cz),
     };
     this.camera.position.copy(this._dive.from);
     this.camera.lookAt(this._dive.look);
@@ -298,6 +526,12 @@ export class CityView {
     this.overlay.style.display = "none";
     if (this.popupEl) this.popupEl.classList.remove("visible");
     if (this._resizeH) window.removeEventListener("resize", this._resizeH);
+    this._hideInfoBubble();
+
+    // Hide filter panel
+    const fp = document.getElementById("city-filter-panel");
+    if (fp) fp.classList.remove("visible");
+
     this._teardown();
   }
 
@@ -331,34 +565,28 @@ export class CityView {
 
   _tag(o) { o.userData._c = true; return o; }
 
-  /* ─── Build ─────────────────────────────────────────────────────────────── */
+  /* ─── Build ──────────────────────────────────────────────────────────── */
   _build(txs) {
     const placements = this._allocateGrid(txs);
     const tw = this.gridCols * FULL;
     const td = this.gridRows * FULL;
     this._addGround(tw, td);
     this._addBuildings(placements);
-    this._addParticles(tw, td);
     this._addLights();
   }
 
-  /* ─── Grid allocation with multi-cell support ─────────────────────────── */
+  /* ─── Grid allocation with multi-cell ───────────────────────────────── */
   _allocateGrid(txs) {
     const n = txs.length;
     const totalCells = Math.ceil(n * 1.35);
     this.gridCols = Math.max(3, Math.ceil(Math.sqrt(totalCells * 1.15)));
     this.gridRows = Math.max(3, Math.ceil(totalCells / this.gridCols));
-
-    const cols = this.gridCols;
-    const rows = this.gridRows;
-    const occupied = Array.from({ length: rows }, () => new Array(cols).fill(false));
-
+    const occupied = Array.from({ length: this.gridRows }, () => new Array(this.gridCols).fill(false));
     const items = txs.map(tx => {
       const drops = amtDrops(tx.amount);
       return { tx, drops, t: dropsT(drops) };
     });
     items.sort((a, b) => b.drops - a.drops);
-
     const placements = [];
     for (const item of items) {
       let placed = false;
@@ -392,23 +620,16 @@ export class CityView {
     return false;
   }
 
-  /* ─── Ground Grid ─────────────────────────────────────────────────────── */
+  /* ─── Ground Grid ────────────────────────────────────────────────────── */
   _addGround(tw, td) {
     const pad = 120;
-    const cx  = (this.gridCols - 1) * FULL / 2;
-    const cz  = (this.gridRows - 1) * FULL / 2;
-
+    const cx = (this.gridCols - 1) * FULL / 2;
+    const cz = (this.gridRows - 1) * FULL / 2;
     const geo = new THREE.PlaneGeometry(tw + pad * 2, td + pad * 2);
     this._gridMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uFull:   { value: FULL },
-        uReveal: { value: 0 },
-      },
-      vertexShader:   GRID_V,
-      fragmentShader: GRID_F,
-      transparent: true,
-      depthWrite:  false,
-      side: THREE.DoubleSide,
+      uniforms: { uFull: { value: FULL }, uReveal: { value: 0 } },
+      vertexShader: GRID_V, fragmentShader: GRID_F,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geo, this._gridMat);
     mesh.rotation.x = -Math.PI / 2;
@@ -416,7 +637,7 @@ export class CityView {
     this.scene.add(this._tag(mesh));
   }
 
-  /* ─── Buildings ─────────────────────────────────────────────────────────── */
+  /* ─── Buildings ──────────────────────────────────────────────────────── */
   _addBuildings(placements) {
     const cx = (this.gridCols - 1) * FULL / 2;
     const cz = (this.gridRows - 1) * FULL / 2;
@@ -425,122 +646,57 @@ export class CityView {
       const p  = placements[i];
       const tx = p.tx;
       const t  = p.t;
-
-      // Footprint (multi-cell aware)
       const fw = p.cellW * CELL + Math.max(0, p.cellW - 1) * GAP;
       const fd = p.cellH * CELL + Math.max(0, p.cellH - 1) * GAP;
-
-      // World position (center of footprint)
       const px = p.col * FULL + fw / 2;
       const pz = p.row * FULL + fd / 2;
-
-      // Height with randomness for varied skyline
-      const h = MIN_H + t * (MAX_H - MIN_H) * (0.78 + Math.random() * 0.44);
-
+      const h  = MIN_H + t * (MAX_H - MIN_H) * (0.78 + Math.random() * 0.44);
       const txType = tx.type || "Payment";
       const color  = (TX_COLORS[txType] || DEFAULT_COLOR).clone();
-
-      // Fill factor — some buildings touch neighbors
       const fill = 0.82 + Math.random() * 0.14;
-      const bw   = fw * fill;
-      const bd   = fd * fill;
+      const geos = makeBuildingParts(fw * fill, fd * fill, h);
 
-      // Generate geometry parts
-      const geos = makeBuildingParts(bw, bd, h);
-
-      // Dark body with subtle colored emissive
       const bodyMat = new THREE.MeshStandardMaterial({
-        color:             0x0a0a12,
-        emissive:          color,
-        emissiveIntensity: 0.04,
-        metalness:         0.7,
-        roughness:         0.45,
-        transparent:       true,
-        opacity:           0.92,
+        color: 0x0a0a12, emissive: color, emissiveIntensity: 0.04,
+        metalness: 0.7, roughness: 0.45, transparent: true, opacity: 0.92,
       });
-
-      // Colored wireframe edges
       const wireMat = new THREE.LineBasicMaterial({
-        color:       color.clone().multiplyScalar(0.45),
-        transparent: true,
-        opacity:     0.75,
+        color: color.clone().multiplyScalar(0.45), transparent: true, opacity: 0.75,
       });
 
-      // Group for this building
       const group = new THREE.Group();
       group.position.set(px, 0, pz);
       this._tag(group);
-
       const meshes = [];
       for (const geo of geos) {
         const mesh = new THREE.Mesh(geo, bodyMat);
         mesh.userData.buildingIdx = i;
         group.add(mesh);
         meshes.push(mesh);
-
-        const edgeGeo = new THREE.EdgesGeometry(geo, 15);
-        group.add(new THREE.LineSegments(edgeGeo, wireMat));
+        group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 15), wireMat));
       }
-
       this.scene.add(group);
 
-      // Stagger: center → outward
       const dist    = Math.sqrt((px - cx) ** 2 + (pz - cz) ** 2);
       const maxDist = Math.sqrt(cx ** 2 + cz ** 2) || 1;
-      const delay   = 0.5 + (dist / maxDist) * 1.5;
 
       this.buildings.push({
-        group, meshes,
-        data: tx, height: h, color,
+        group, meshes, data: tx, height: h, color,
         bodyMat, wireMat,
-        delay,
-        buildT:      0,
-        hoverT:      0,
-        hoverTarget: 0,
+        delay: 0.5 + (dist / maxDist) * 1.5,
+        buildT: 0, hoverT: 0, hoverTarget: 0,
+        filterT: 1, filterTarget: 1,   // 1 = visible, 0 = hidden
+        drops: amtDrops(tx.amount),
       });
     }
-
-    // Cache all body meshes for raycasting
     this._allMeshes = this.buildings.flatMap(b => b.meshes);
   }
 
-  /* ─── Subtle floating particles ─────────────────────────────────────────── */
-  _addParticles(tw, td) {
-    const N  = 600;
-    const cx = (this.gridCols - 1) * FULL / 2;
-    const cz = (this.gridRows - 1) * FULL / 2;
-    const pos = new Float32Array(N * 3);
-    this._partVel = new Float32Array(N * 3);
-
-    for (let i = 0; i < N; i++) {
-      pos[i * 3]     = cx + (Math.random() - 0.5) * (tw + 50);
-      pos[i * 3 + 1] = 2 + Math.random() * 130;
-      pos[i * 3 + 2] = cz + (Math.random() - 0.5) * (td + 50);
-      this._partVel[i * 3]     = (Math.random() - 0.5) * 0.2;
-      this._partVel[i * 3 + 1] = 0.12 + Math.random() * 0.3;
-      this._partVel[i * 3 + 2] = (Math.random() - 0.5) * 0.2;
-    }
-
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    this._partMat = new THREE.PointsMaterial({
-      color:       0x445566,
-      size:        0.25,
-      transparent: true,
-      opacity:     0.35,
-      depthWrite:  false,
-    });
-    this._particles = new THREE.Points(geo, this._partMat);
-    this._tag(this._particles);
-    this.scene.add(this._particles);
-  }
-
-  /* ─── Lighting ──────────────────────────────────────────────────────────── */
+  /* ─── Lighting ───────────────────────────────────────────────────────── */
   _addLights() {
     const amb = new THREE.AmbientLight(0x121220, 0.5);
     this._tag(amb);
     this.scene.add(amb);
-
     const dir = new THREE.DirectionalLight(0x334466, 0.35);
     dir.position.set(50, 100, 30);
     this._tag(dir);
@@ -548,7 +704,7 @@ export class CityView {
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
-     ANIMATION LOOP
+     ANIMATION
      ═════════════════════════════════════════════════════════════════════════ */
   _animate() {
     if (!this.active) return;
@@ -558,68 +714,48 @@ export class CityView {
 
     /* Camera dive */
     if (this._dive.active) {
-      this._dive.t += dt * 0.32;
-      const raw  = Math.min(this._dive.t, 1);
+      this._dive.t += dt * 0.28;
+      const raw = Math.min(this._dive.t, 1);
       const ease = 1 - Math.pow(1 - raw, 3);
       this.camera.position.lerpVectors(this._dive.from, this._dive.to, ease);
       this.camera.lookAt(this._dive.look);
-      if (raw >= 1) {
-        this._dive.active = false;
-        this.controls.enabled = true;
-      }
+      if (raw >= 1) { this._dive.active = false; this.controls.enabled = true; }
     }
 
     /* Grid reveal */
     this._gridReveal += dt * 100;
-    if (this._gridMat) {
-      this._gridMat.uniforms.uReveal.value = this._gridReveal;
-    }
+    if (this._gridMat) this._gridMat.uniforms.uReveal.value = this._gridReveal;
 
-    /* Buildings: rise + hover interpolation */
+    /* Buildings */
     for (const b of this.buildings) {
-      // Rise animation
+      // Rise
       const since = el - b.delay;
-      if (since < 0) {
-        b.buildT = 0;
+      if (since < 0) b.buildT = 0;
+      else b.buildT = Math.min(1, 1 - Math.pow(1 - Math.min(since / BUILD_DUR, 1), 3.5));
+
+      // Filter animation (smooth shrink / grow)
+      const filterSpeed = dt / FILTER_DUR;
+      if (b.filterTarget === 0) {
+        b.filterT = Math.max(0, b.filterT - filterSpeed);
       } else {
-        const raw = Math.min(since / BUILD_DUR, 1);
-        b.buildT = 1 - Math.pow(1 - raw, 3.5);
+        b.filterT = Math.min(1, b.filterT + filterSpeed);
       }
 
-      // Smooth hover transition
+      // Hover
       b.hoverT += (b.hoverTarget - b.hoverT) * Math.min(1, dt * 10);
 
-      // Apply scale (rise + hover pop)
+      // Combined scale
+      const vis = b.buildT * b.filterT;
       b.group.scale.set(
-        1 + b.hoverT * 0.025,
-        b.buildT * (1 + b.hoverT * 0.02),
-        1 + b.hoverT * 0.025,
+        (1 + b.hoverT * 0.025) * Math.max(vis, 0.001),
+        vis * (1 + b.hoverT * 0.02),
+        (1 + b.hoverT * 0.025) * Math.max(vis, 0.001),
       );
+      b.group.visible = b.filterT > 0.005;
 
-      // Apply hover material changes
+      // Hover material
       b.bodyMat.emissiveIntensity = 0.04 + b.hoverT * 0.12;
       b.wireMat.color.copy(b.color).multiplyScalar(0.45 + b.hoverT * 0.55);
-    }
-
-    /* Particle drift */
-    if (this._particles) {
-      const pa = this._particles.geometry.attributes.position.array;
-      const v  = this._partVel;
-      const tw = this.gridCols * FULL;
-      const td = this.gridRows * FULL;
-      const cx = (this.gridCols - 1) * FULL / 2;
-      const cz = (this.gridRows - 1) * FULL / 2;
-      for (let i = 0; i < pa.length / 3; i++) {
-        pa[i * 3]     += v[i * 3] * dt;
-        pa[i * 3 + 1] += v[i * 3 + 1] * dt;
-        pa[i * 3 + 2] += v[i * 3 + 2] * dt;
-        if (pa[i * 3 + 1] > 150) {
-          pa[i * 3 + 1] = 2;
-          pa[i * 3]     = cx + (Math.random() - 0.5) * (tw + 50);
-          pa[i * 3 + 2] = cz + (Math.random() - 0.5) * (td + 50);
-        }
-      }
-      this._particles.geometry.attributes.position.needsUpdate = true;
     }
 
     this.controls.update();
@@ -638,7 +774,8 @@ export class CityView {
     if (!this.active || this._dive?.active) return;
     this._updateMouse(e);
     this._ray.setFromCamera(this._mouse, this.camera);
-    const hits = this._ray.intersectObjects(this._allMeshes, false);
+    const visible = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
+    const hits = this._ray.intersectObjects(visible, false);
     if (hits.length) {
       const idx = hits[0].object.userData.buildingIdx;
       if (idx !== undefined) this._showPopup(this.buildings[idx]);
@@ -651,11 +788,10 @@ export class CityView {
     if (!this.active || this._dive?.active) return;
     this._updateMouse(e);
     this._ray.setFromCamera(this._mouse, this.camera);
-    const hits = this._ray.intersectObjects(this._allMeshes, false);
-
+    const visible = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
+    const hits = this._ray.intersectObjects(visible, false);
     const prev = this._hovered;
     this._hovered = null;
-
     if (hits.length) {
       const idx = hits[0].object.userData.buildingIdx;
       if (idx !== undefined) {
@@ -663,12 +799,11 @@ export class CityView {
         this._hovered.hoverTarget = 1;
       }
     }
-
     if (prev && prev !== this._hovered) prev.hoverTarget = 0;
     this.canvas.style.cursor = this._hovered ? "pointer" : "default";
   }
 
-  /* ─── Detail popup ──────────────────────────────────────────────────────── */
+  /* ─── Enhanced popup ─────────────────────────────────────────────────── */
   _showPopup(b) {
     if (!this.popupEl) return;
     const tx     = b.data;
@@ -681,31 +816,41 @@ export class CityView {
     const amount  = tx.amount      || "--";
     const fee     = tx.fee         || "--";
 
-    let amtS = "--";
-    if (typeof amount === "string" && amount !== "--")
-      amtS = (parseInt(amount, 10) / 1e6).toFixed(6) + " XRP";
-    else if (amount?.value)
-      amtS = esc(amount.value) + " " + esc(amount.currency);
-
-    let feeS = "--";
-    if (fee !== "--") feeS = (parseInt(fee, 10) / 1e6).toFixed(6) + " XRP";
+    const amtS = fmtAmount(amount);
+    const feeS = fee !== "--" ? fmtXRP(fee) : "--";
+    const dropsRaw = amtDrops(amount);
+    const dropsXRP = (dropsRaw / 1e6).toFixed(2);
+    const desc = TX_DESCRIPTIONS[txType] || "A transaction on the XRP Ledger.";
 
     this.popupEl.innerHTML = `
       <button class="close-btn" id="city-popup-close">&times;</button>
-      <h3 style="color:${hex};margin:0 0 10px;font-size:13px;letter-spacing:2px;
+      <h3 style="color:${hex};margin:0 0 6px;font-size:13px;letter-spacing:2px;
           border-bottom:1px solid ${hex}33;padding-bottom:8px;text-transform:uppercase;">
         ${esc(txType)}</h3>
-      <div class="field"><span class="label">Hash:</span> ${esc(hash.substring(0, 24))}...</div>
-      <div class="field"><span class="label">Account:</span> ${esc(account.substring(0, 20))}...</div>
-      ${dest !== "--" ? `<div class="field"><span class="label">Dest:</span> ${esc(dest.substring(0, 20))}...</div>` : ""}
-      <div class="field"><span class="label">Amount:</span> ${amtS}</div>
-      <div class="field"><span class="label">Fee:</span> ${feeS}</div>
-      <div class="field" style="margin-top:6px;opacity:0.5;">
-        <span class="label">Height:</span> ${b.height.toFixed(0)}u
+      <div class="city-popup-desc">${esc(desc)}</div>
+      <div class="city-popup-fields">
+        <div class="field"><span class="label" data-popup-info="Hash">Hash ⓘ</span> ${esc(hash.substring(0, 16))}...</div>
+        <div class="field"><span class="label" data-popup-info="Account">Account ⓘ</span> ${esc(account.substring(0, 20))}...</div>
+        ${dest !== "--" ? `<div class="field"><span class="label" data-popup-info="Destination">Dest ⓘ</span> ${esc(dest.substring(0, 20))}...</div>` : ""}
+        <div class="field"><span class="label" data-popup-info="Amount">Amount ⓘ</span> ${amtS}</div>
+        <div class="field"><span class="label" data-popup-info="Fee">Fee ⓘ</span> ${feeS}</div>
+        <div class="field"><span class="label" data-popup-info="Building Height">Height ⓘ</span> ${b.height.toFixed(0)}u (~${dropsXRP} XRP)</div>
       </div>`;
+
     this.popupEl.classList.add("visible");
+
     document.getElementById("city-popup-close")?.addEventListener("click", () => {
       this.popupEl.classList.remove("visible");
+    });
+
+    // Info bubbles on popup fields
+    this.popupEl.querySelectorAll("[data-popup-info]").forEach(el => {
+      const key = el.getAttribute("data-popup-info");
+      if (FIELD_DESCRIPTIONS[key]) {
+        el.style.cursor = "help";
+        el.addEventListener("mouseenter", () => this._showInfoBubble(el, FIELD_DESCRIPTIONS[key]));
+        el.addEventListener("mouseleave", () => this._hideInfoBubble());
+      }
     });
   }
 }
