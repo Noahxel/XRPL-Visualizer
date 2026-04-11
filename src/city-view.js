@@ -16,20 +16,32 @@ const MAX_H      = 110;
 const BUILD_DUR  = 2.0;
 const FILTER_DUR = 0.45;
 
-/* ── Amount helpers ──────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════════════════
+   AMOUNT HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
 function amtDrops(a) {
   if (!a || a === "--") return 0;
   if (typeof a === "string") return Math.max(0, parseInt(a, 10) || 0);
   if (a.value != null) {
     const v = parseFloat(a.value);
-    return isFinite(v) ? Math.abs(v) * 1e6 : 0;   // normalize to drops-equivalent
+    return isFinite(v) ? Math.abs(v) * 1e6 : 0;
   }
   return 0;
 }
+
+/** For fee-only TX types, use thr fee as a building-height proxy */
+function effectiveDrops(tx) {
+  const d = amtDrops(tx.amount);
+  if (d > 0) return d;
+  const f = parseInt(tx.fee, 10);
+  return isFinite(f) && f > 0 ? f : 12;
+}
+
 function dropsT(d) {
   if (d <= 0) return 0;
   return Math.min(1, Math.max(0, (Math.log10(Math.max(d, 1000)) - 3) / 9));
 }
+
 function esc(s) {
   return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
@@ -65,7 +77,7 @@ function fmtDropsShort(d) {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   TX DESCRIPTIONS
+   TX TYPE KNOWLEDGE BASE
    ═══════════════════════════════════════════════════════════════════════════ */
 const TX_DESCRIPTIONS = {
   Payment:              "Transfers XRP or issued tokens from one account to another. The most common transaction on the XRPL.",
@@ -97,25 +109,52 @@ const TX_DESCRIPTIONS = {
   Clawback:             "Allows a token issuer to claw back (reclaim) tokens from a holder's account.",
 };
 
+/** TX types that typically carry no direct Amount field */
+const TX_NO_AMOUNT = new Set([
+  "OfferCreate", "OfferCancel", "AccountSet", "TrustSet",
+  "NFTokenMint", "NFTokenBurn", "URITokenMint",
+  "SetRegularKey", "SignerListSet", "DepositPreauth", "AMMVote",
+]);
+
+/** Short explanation shown on popup / scatter for fee-only TXs */
+const TX_VALUE_NOTE = {
+  OfferCreate:    "DEX trade order — value is in TakerGets/TakerPays, not Amount.",
+  OfferCancel:    "Cancels a DEX order — no direct value transferred.",
+  AccountSet:     "Account setting change — no value transferred.",
+  TrustSet:       "Trust line limit — no direct transfer.",
+  NFTokenMint:    "Mints an NFT — no direct value transfer.",
+  NFTokenBurn:    "Burns an NFT — no direct value transfer.",
+  URITokenMint:   "Mints a URI token — no direct value transfer.",
+  SetRegularKey:  "Key management — no value transferred.",
+  SignerListSet:  "Multi-sig setup — no value transferred.",
+  DepositPreauth: "Deposit authorization — no value transferred.",
+  AMMVote:        "AMM fee vote — no value transferred.",
+};
+
 const FIELD_DESCRIPTIONS = {
-  "Transaction Type": "The kind of operation this transaction performs on the XRPL. Each type has specific rules and effects.",
-  "Hash":             "A unique 64-character hexadecimal identifier (SHA-512Half) that uniquely identifies this transaction on the ledger.",
+  "Transaction Type": "The kind of operation this transaction performs. Each type has specific rules and effects on the XRP Ledger.",
+  "Hash":             "Unique 64-character identifier (SHA-512Half) for this transaction — like a fingerprint.",
   "Account":          "The XRPL account (r-address) that initiated and signed this transaction.",
-  "Destination":      "The target account that will receive the payment, escrow, check, or other delivered value.",
-  "Amount":           "The value being transferred. XRP amounts are stored in drops (1 XRP = 1,000,000 drops). Issued currencies show value + currency code.",
-  "Fee":              "The network fee paid in XRP to submit this transaction. Fees are burned (destroyed), reducing total XRP supply. Minimum is typically 12 drops (0.000012 XRP).",
-  "Result":           "The engine result code from the XRPL node. 'tesSUCCESS' means the transaction was applied successfully.",
-  "Building Height":  "The 3D building height represents the transaction amount on a logarithmic scale. Taller = higher value.",
+  "Destination":      "The receiving account. Not all transaction types have a destination (e.g. DEX orders, account settings).",
+  "Amount":           "The value being transferred. XRP amounts are in drops (1 XRP = 1,000,000 drops). Some TX types don't transfer value directly.",
+  "Fee":              "Network fee paid in XRP. Fees are burned forever, reducing the total XRP supply. Minimum is ~12 drops (0.000012 XRP).",
+  "Building Height":  "Building height = transaction value on a log scale. Taller = higher value. Fee-only TXs show as short buildings.",
 };
 
 const AXIS_DESCRIPTIONS = {
   x: "Transactions are placed along the X axis by grid column. Larger transactions occupy more columns.",
-  y: "The Y axis (height) represents the transaction amount on a logarithmic scale. Taller buildings = higher value transfers.",
+  y: "The Y axis (height) = transaction amount on a logarithmic scale. Taller buildings = larger transfers.",
   z: "Transactions are placed along the Z axis by grid row. The layout fills rows front-to-back, largest first.",
 };
 
+const PANEL_DESCRIPTIONS = {
+  scatter: "Scatter plot — each dot is a transaction. Y-axis = value (log scale). Color = TX type. Hover to highlight the 3D building. Click for details.",
+  stats:   "Breakdown of transaction types in this ledger. Bars show count relative to the most frequent type. Amounts in XRP.",
+  filter:  "Show/hide transaction types and filter by amount range. Changes apply to the 3D city, stats, and scatter graph.",
+};
+
 /* ═══════════════════════════════════════════════════════════════════════════
-   SUBTLE GROUND GRID SHADER
+   GROUND GRID SHADER
    ═══════════════════════════════════════════════════════════════════════════ */
 const GRID_V = /* glsl */ `
   varying vec2 vWorld;
@@ -148,67 +187,74 @@ const GRID_F = /* glsl */ `
    BUILDING SHAPE GENERATORS
    ═══════════════════════════════════════════════════════════════════════════ */
 function makeSimpleTower(w, d, h) {
-  const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h/2, 0); return [g];
+  const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); return [g];
 }
 function makeSteppedTower(w, d, h) {
   const steps = h > 65 ? 3 : 2;
-  const fracs = steps===3 ? [0.38,0.32,0.30] : [0.48,0.52];
-  const shrink= steps===3 ? [1.0,0.72,0.48]  : [1.0,0.65];
-  const parts=[]; let y=0;
-  for (let s=0; s<steps; s++) {
-    const sh=h*fracs[s];
-    const g=new THREE.BoxGeometry(w*shrink[s],sh,d*shrink[s]);
-    g.translate(0,y+sh/2,0); parts.push(g); y+=sh;
+  const fracs = steps === 3 ? [0.38, 0.32, 0.30] : [0.48, 0.52];
+  const shrink = steps === 3 ? [1.0, 0.72, 0.48] : [1.0, 0.65];
+  const parts = []; let y = 0;
+  for (let s = 0; s < steps; s++) {
+    const sh = h * fracs[s];
+    const g = new THREE.BoxGeometry(w * shrink[s], sh, d * shrink[s]);
+    g.translate(0, y + sh / 2, 0); parts.push(g); y += sh;
   }
   return parts;
 }
 function makePodiumTower(w, d, h) {
-  const pH=h*0.22, tH=h-pH;
-  const p=new THREE.BoxGeometry(w*1.2,pH,d*1.2); p.translate(0,pH/2,0);
-  const t=new THREE.BoxGeometry(w*0.52,tH,d*0.52); t.translate(0,pH+tH/2,0);
-  return [p,t];
+  const pH = h * 0.22, tH = h - pH;
+  const p = new THREE.BoxGeometry(w * 1.2, pH, d * 1.2); p.translate(0, pH / 2, 0);
+  const t = new THREE.BoxGeometry(w * 0.52, tH, d * 0.52); t.translate(0, pH + tH / 2, 0);
+  return [p, t];
 }
 function makeLShape(w, d, h) {
-  const wH=h*(0.3+Math.random()*0.2);
-  const m=new THREE.BoxGeometry(w*0.45,h,d*0.85); m.translate(-w*0.2,h/2,0);
-  const wg=new THREE.BoxGeometry(w*0.85,wH,d*0.4); wg.translate(0,wH/2,-d*0.22);
-  return [m,wg];
+  const wH = h * (0.3 + Math.random() * 0.2);
+  const m = new THREE.BoxGeometry(w * 0.45, h, d * 0.85); m.translate(-w * 0.2, h / 2, 0);
+  const wg = new THREE.BoxGeometry(w * 0.85, wH, d * 0.4); wg.translate(0, wH / 2, -d * 0.22);
+  return [m, wg];
 }
 function makeCylindricalTower(w, d, h) {
-  const r=Math.min(w,d)*0.42;
-  const g=new THREE.CylinderGeometry(r*0.88,r,h,16); g.translate(0,h/2,0); return [g];
+  const r = Math.min(w, d) * 0.42;
+  const g = new THREE.CylinderGeometry(r * 0.88, r, h, 16); g.translate(0, h / 2, 0); return [g];
 }
 function makeTowerWithSpire(w, d, h) {
-  const bH=h*0.8, sH=h*0.28;
-  const b=new THREE.BoxGeometry(w,bH,d); b.translate(0,bH/2,0);
-  const s=new THREE.CylinderGeometry(0.2,w*0.1,sH,6); s.translate(0,bH+sH/2,0);
-  return [b,s];
+  const bH = h * 0.8, sH = h * 0.28;
+  const b = new THREE.BoxGeometry(w, bH, d); b.translate(0, bH / 2, 0);
+  const s = new THREE.CylinderGeometry(0.2, w * 0.1, sH, 6); s.translate(0, bH + sH / 2, 0);
+  return [b, s];
 }
 function makeTwinTower(w, d, h) {
-  const gap=w*0.1, tw=(w-gap)/2, h2=h*(0.72+Math.random()*0.2);
-  const pH=Math.min(h,h2)*0.12;
-  const p=new THREE.BoxGeometry(w*0.95,pH,d*0.95); p.translate(0,pH/2,0);
-  const t1=new THREE.BoxGeometry(tw*0.9,h-pH,d*0.75);  t1.translate(-tw/2-gap/2,pH+(h-pH)/2,0);
-  const t2=new THREE.BoxGeometry(tw*0.9,h2-pH,d*0.75); t2.translate(tw/2+gap/2,pH+(h2-pH)/2,0);
-  return [p,t1,t2];
+  const gap = w * 0.1, tw = (w - gap) / 2, h2 = h * (0.72 + Math.random() * 0.2);
+  const pH = Math.min(h, h2) * 0.12;
+  const p = new THREE.BoxGeometry(w * 0.95, pH, d * 0.95); p.translate(0, pH / 2, 0);
+  const t1 = new THREE.BoxGeometry(tw * 0.9, h - pH, d * 0.75); t1.translate(-tw / 2 - gap / 2, pH + (h - pH) / 2, 0);
+  const t2 = new THREE.BoxGeometry(tw * 0.9, h2 - pH, d * 0.75); t2.translate(tw / 2 + gap / 2, pH + (h2 - pH) / 2, 0);
+  return [p, t1, t2];
 }
-function makeBuildingParts(w, d, h) {
-  const r=Math.random();
-  if (h>75) {
-    if (r>0.82) return makeTwinTower(w,d,h);
-    if (r>0.58) return makeSteppedTower(w,d,h);
-    if (r>0.32) return makeTowerWithSpire(w,d,h);
-    return makePodiumTower(w,d,h);
+/** Flat, wide "plaza" for fee-only transactions */
+function makePlaza(w, d, h) {
+  const g = new THREE.BoxGeometry(w * 0.9, Math.max(h, 3), d * 0.9);
+  g.translate(0, Math.max(h, 3) / 2, 0);
+  return [g];
+}
+function makeBuildingParts(w, d, h, isFeeOnly) {
+  if (isFeeOnly) return makePlaza(w, d, h);
+  const r = Math.random();
+  if (h > 75) {
+    if (r > 0.82) return makeTwinTower(w, d, h);
+    if (r > 0.58) return makeSteppedTower(w, d, h);
+    if (r > 0.32) return makeTowerWithSpire(w, d, h);
+    return makePodiumTower(w, d, h);
   }
-  if (h>40) {
-    if (r>0.72) return makeSteppedTower(w,d,h);
-    if (r>0.48) return makePodiumTower(w,d,h);
-    if (r>0.22) return makeLShape(w,d,h);
-    return makeSimpleTower(w,d,h);
+  if (h > 40) {
+    if (r > 0.72) return makeSteppedTower(w, d, h);
+    if (r > 0.48) return makePodiumTower(w, d, h);
+    if (r > 0.22) return makeLShape(w, d, h);
+    return makeSimpleTower(w, d, h);
   }
-  if (r>0.65) return makeLShape(w,d,h);
-  if (r>0.35) return makeCylindricalTower(w,d,h);
-  return makeSimpleTower(w,d,h);
+  if (r > 0.65) return makeLShape(w, d, h);
+  if (r > 0.35) return makeCylindricalTower(w, d, h);
+  return makeSimpleTower(w, d, h);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -216,22 +262,24 @@ function makeBuildingParts(w, d, h) {
    ═══════════════════════════════════════════════════════════════════════════ */
 export class CityView {
   constructor(canvas, overlay) {
-    this.canvas   = canvas;
-    this.overlay  = overlay;
-    this.active   = false;
+    this.canvas    = canvas;
+    this.overlay   = overlay;
+    this.active    = false;
     this.buildings = [];
-    this.popupEl  = document.getElementById("city-popup");
-    this.gridCols = 0;
-    this.gridRows = 0;
-    this._clock   = new THREE.Clock(false);
-    this._animId  = null;
-    this._hovered = null;
-    this._hoveredIdx = -1;
-    this._gridReveal = 0;
-    this._allMeshes  = [];
-    this._starsObj   = null;
+    this.popupEl   = document.getElementById("city-popup");
+    this.gridCols  = 0;
+    this.gridRows  = 0;
+    this._clock    = new THREE.Clock(false);
+    this._animId   = null;
+    this._hovered  = null;
+    this._hoveredIdx  = -1;
+    this._gridReveal  = 0;
+    this._allMeshes   = [];
+    this._starsObj    = null;
+    this._scatterHovered = -1;
+    this._scatterDots = [];
 
-    this._filters = { types: new Set(), minAmount: 0, maxAmount: Infinity };
+    this._filters    = { types: new Set(), minAmount: 0, maxAmount: Infinity };
     this._allTxTypes = [];
 
     this._setupRenderer();
@@ -240,9 +288,9 @@ export class CityView {
     this._setupPost();
     this._setupControls();
     this._setupRaycast();
+    this._setupSidebar();
     this._setupFilterUI();
-    this._setupStatsPanel();
-    this._setupScatterGraph();
+    this._setupScatterCanvas();
   }
 
   /* ── Renderer ─────────────────────────────────────────────────────────── */
@@ -254,13 +302,11 @@ export class CityView {
     this.renderer.toneMappingExposure = 1.2;
   }
 
-  /* ── Scene (no stars yet — added centered on city in open()) ──────── */
   _setupScene() {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x000000);
   }
 
-  /** Stars centered on city center, much farther away */
   _addStars(cx, cz) {
     if (this._starsObj) {
       this.scene.remove(this._starsObj);
@@ -276,7 +322,7 @@ export class CityView {
       const theta = Math.random() * Math.PI * 2;
       const phi   = Math.acos(2 * Math.random() - 1);
       pos[i]     = cx + r * Math.sin(phi) * Math.cos(theta);
-      pos[i + 1] = r * Math.sin(phi) * Math.sin(theta);           // keep Y centered at 0
+      pos[i + 1] = r * Math.sin(phi) * Math.sin(theta);
       pos[i + 2] = cz + r * Math.cos(phi);
     }
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
@@ -284,12 +330,10 @@ export class CityView {
     this.scene.add(this._starsObj);
   }
 
-  /* ── Camera ───────────────────────────────────────────────────────────── */
   _setupCamera() {
     this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.5, 4000);
   }
 
-  /* ── Post-processing ──────────────────────────────────────────────────── */
   _setupPost() {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -299,20 +343,18 @@ export class CityView {
     this.composer.addPass(this.bloom);
   }
 
-  /* ── Controls ─────────────────────────────────────────────────────────── */
   _setupControls() {
     this.controls = new OrbitControls(this.camera, this.canvas);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.06;
     this.controls.minDistance = 25;
-    this.controls.maxDistance = 700;
+    this.controls.maxDistance = 900;
     this.controls.maxPolarAngle = Math.PI * 0.48;
     this.controls.minPolarAngle = Math.PI * 0.02;
     this.controls.target.set(0, 20, 0);
     this.controls.enabled = false;
   }
 
-  /* ── Raycaster ────────────────────────────────────────────────────────── */
   _setupRaycast() {
     this._ray   = new THREE.Raycaster();
     this._mouse = new THREE.Vector2();
@@ -321,18 +363,56 @@ export class CityView {
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
+     SIDEBAR  — collapsible panels, no overlap
+     ═════════════════════════════════════════════════════════════════════════ */
+  _setupSidebar() {
+    this._sidebar = document.getElementById("city-sidebar");
+    document.querySelectorAll(".city-panel-header").forEach(header => {
+      header.addEventListener("click", () => {
+        const panel = header.closest(".city-panel");
+        panel.classList.toggle("minimized");
+        const toggle = header.querySelector(".city-panel-toggle");
+        if (toggle) toggle.textContent = panel.classList.contains("minimized") ? "+" : "−";
+        // re-render scatter if opening that panel
+        if (panel.id === "city-scatter-section" && !panel.classList.contains("minimized")) {
+          requestAnimationFrame(() => this._renderScatter());
+        }
+      });
+      // Panel description tooltip
+      const key = header.dataset.panel;
+      if (PANEL_DESCRIPTIONS[key]) {
+        header.addEventListener("mouseenter", () => this._showInfoBubble(header, PANEL_DESCRIPTIONS[key]));
+        header.addEventListener("mouseleave", () => this._hideInfoBubble());
+      }
+    });
+    // axis legend tooltips
+    document.querySelectorAll("[data-axis-info]").forEach(el => {
+      const k = el.getAttribute("data-axis-info");
+      if (AXIS_DESCRIPTIONS[k]) {
+        el.addEventListener("mouseenter", () => this._showInfoBubble(el, AXIS_DESCRIPTIONS[k]));
+        el.addEventListener("mouseleave", () => this._hideInfoBubble());
+      }
+    });
+  }
+
+  _openAllPanels() {
+    document.querySelectorAll(".city-panel").forEach(p => {
+      p.classList.remove("minimized");
+      const t = p.querySelector(".city-panel-toggle");
+      if (t) t.textContent = "−";
+    });
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════════
      FILTER UI
      ═════════════════════════════════════════════════════════════════════════ */
   _setupFilterUI() {
-    const panel = document.getElementById("city-filter-panel");
-    if (!panel) return;
-    this._filterPanel = panel;
-    document.getElementById("city-filter-btn")?.addEventListener("click", () => panel.classList.toggle("visible"));
-    document.getElementById("city-filter-close")?.addEventListener("click", () => panel.classList.remove("visible"));
-    document.querySelectorAll("[data-axis-info]").forEach(el => {
-      const k = el.getAttribute("data-axis-info");
-      el.addEventListener("mouseenter", () => this._showInfoBubble(el, AXIS_DESCRIPTIONS[k]));
-      el.addEventListener("mouseleave", () => this._hideInfoBubble());
+    document.querySelectorAll("[data-field-info]").forEach(el => {
+      const k = el.getAttribute("data-field-info");
+      if (FIELD_DESCRIPTIONS[k]) {
+        el.addEventListener("mouseenter", () => this._showInfoBubble(el, FIELD_DESCRIPTIONS[k]));
+        el.addEventListener("mouseleave", () => this._hideInfoBubble());
+      }
     });
   }
 
@@ -344,11 +424,13 @@ export class CityView {
     container.innerHTML = "";
     for (const t of this._allTxTypes) {
       const color = TX_COLORS[t] || DEFAULT_COLOR;
-      const hex = "#" + color.getHexString();
+      const hex   = "#" + color.getHexString();
+      const isFeeOnly = TX_NO_AMOUNT.has(t);
       const lbl = document.createElement("label");
       lbl.className = "city-filter-label";
       lbl.innerHTML = `<input type="checkbox" class="city-type-cb" value="${esc(t)}" checked />
-        <span style="color:${hex}">${esc(t)}</span>`;
+        <span style="color:${hex}">${esc(t)}</span>
+        ${isFeeOnly ? '<span class="city-fee-badge" title="This type has no direct transfer amount">FEE</span>' : ""}`;
       if (TX_DESCRIPTIONS[t]) {
         const info = document.createElement("span");
         info.className = "city-info-icon";
@@ -359,7 +441,9 @@ export class CityView {
       }
       container.appendChild(lbl);
     }
-    container.querySelectorAll(".city-type-cb").forEach(cb => cb.addEventListener("change", () => this._applyFilters()));
+    container.querySelectorAll(".city-type-cb").forEach(cb =>
+      cb.addEventListener("change", () => this._applyFilters()),
+    );
     const toggleAll = document.getElementById("city-toggle-types");
     if (toggleAll) {
       toggleAll.onclick = () => {
@@ -374,13 +458,7 @@ export class CityView {
     const maxIn = document.getElementById("city-max-amount");
     if (minIn) minIn.oninput = () => this._applyFilters();
     if (maxIn) maxIn.oninput = () => this._applyFilters();
-    document.querySelectorAll("[data-field-info]").forEach(el => {
-      const k = el.getAttribute("data-field-info");
-      if (FIELD_DESCRIPTIONS[k]) {
-        el.addEventListener("mouseenter", () => this._showInfoBubble(el, FIELD_DESCRIPTIONS[k]));
-        el.addEventListener("mouseleave", () => this._hideInfoBubble());
-      }
-    });
+
     this._filters.types.clear();
     this._filters.minAmount = 0;
     this._filters.maxAmount = Infinity;
@@ -442,18 +520,8 @@ export class CityView {
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
-     STATS PANEL  (bar chart by tx type)
+     STATS PANEL
      ═════════════════════════════════════════════════════════════════════════ */
-  _setupStatsPanel() {
-    this._statsEl = document.getElementById("city-stats-panel");
-    document.getElementById("city-stats-btn")?.addEventListener("click", () => {
-      this._statsEl?.classList.toggle("visible");
-    });
-    document.getElementById("city-stats-close")?.addEventListener("click", () => {
-      this._statsEl?.classList.remove("visible");
-    });
-  }
-
   _renderStats() {
     const el = document.getElementById("city-stats-content");
     if (!el) return;
@@ -461,60 +529,68 @@ export class CityView {
     const map = {};
     for (const b of visible) {
       const t = b.data.type || "Payment";
-      if (!map[t]) map[t] = { count: 0, drops: 0 };
+      if (!map[t]) map[t] = { count: 0, drops: 0, fees: 0, feeOnly: TX_NO_AMOUNT.has(t) };
       map[t].count++;
       map[t].drops += b.drops;
+      const f = parseInt(b.data.fee, 10);
+      if (isFinite(f)) map[t].fees += f;
     }
     const entries = Object.entries(map).sort((a, b) => b[1].count - a[1].count);
     const maxCount = entries.reduce((m, e) => Math.max(m, e[1].count), 1);
+    const totalTx  = visible.length;
+    const totalAmt = visible.reduce((s, b) => s + b.drops, 0);
 
-    let html = `<div class="stats-summary">${visible.length} transactions visible</div>`;
+    let html = `<div class="stats-summary">
+      <span>${totalTx} transaction${totalTx !== 1 ? "s" : ""}</span>
+      <span class="stats-summary-amt">${fmtDropsShort(totalAmt)} XRP total</span>
+    </div>`;
+
     for (const [type, data] of entries) {
       const color = TX_COLORS[type] || DEFAULT_COLOR;
       const hex = "#" + color.getHexString();
       const pct = (data.count / maxCount * 100).toFixed(0);
-      html += `<div class="stats-row">
+      const amtLabel = data.feeOnly
+        ? `<span class="stats-fee-tag">FEE ONLY</span> ${fmtDropsShort(data.fees)}`
+        : fmtDropsShort(data.drops) + " XRP";
+      html += `<div class="stats-row" title="${esc(TX_DESCRIPTIONS[type] || "")}">
         <div class="stats-label" style="color:${hex}">${esc(type)}</div>
         <div class="stats-bar-wrap">
           <div class="stats-bar" style="width:${pct}%;background:${hex}"></div>
         </div>
-        <div class="stats-nums"><span class="stats-count">${data.count}</span> · <span class="stats-amt">${fmtDropsShort(data.drops)} XRP</span></div>
+        <div class="stats-nums">
+          <span class="stats-count">${data.count}</span>
+          <span class="stats-sep">·</span>
+          <span class="stats-amt">${amtLabel}</span>
+        </div>
       </div>`;
     }
     el.innerHTML = html;
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
-     SCATTER GRAPH  (2D canvas overlay — amount vs index, cross-highlight)
+     SCATTER GRAPH — log scale, fee-only markers, tooltips
      ═════════════════════════════════════════════════════════════════════════ */
-  _setupScatterGraph() {
+  _setupScatterCanvas() {
     this._scatterCanvas = document.getElementById("city-scatter-canvas");
-    this._scatterWrap   = document.getElementById("city-scatter-panel");
-    this._scatterHovered = -1;
-
-    document.getElementById("city-scatter-btn")?.addEventListener("click", () => {
-      this._scatterWrap?.classList.toggle("visible");
-      if (this._scatterWrap?.classList.contains("visible")) this._renderScatter();
-    });
-    document.getElementById("city-scatter-close")?.addEventListener("click", () => {
-      this._scatterWrap?.classList.remove("visible");
-    });
-
+    this._scatterWrap   = document.getElementById("city-scatter-section");
     if (this._scatterCanvas) {
       this._scatterCanvas.addEventListener("mousemove", e => this._onScatterHover(e));
       this._scatterCanvas.addEventListener("mouseleave", () => this._onScatterLeave());
-      this._scatterCanvas.addEventListener("click", e => this._onScatterClick(e));
+      this._scatterCanvas.addEventListener("click",     e => this._onScatterClick(e));
     }
   }
 
   _renderScatter() {
     const canvas = this._scatterCanvas;
-    if (!canvas || !this._scatterWrap?.classList.contains("visible")) return;
+    if (!canvas) return;
+    const section = this._scatterWrap;
+    if (!section || section.classList.contains("minimized")) return;
 
     const dpr  = Math.min(window.devicePixelRatio, 2);
     const rect = canvas.getBoundingClientRect();
     const W = rect.width;
     const H = rect.height;
+    if (W < 10 || H < 10) return;
     canvas.width  = W * dpr;
     canvas.height = H * dpr;
     const ctx = canvas.getContext("2d");
@@ -522,75 +598,111 @@ export class CityView {
     ctx.clearRect(0, 0, W, H);
 
     const visible = this.buildings.filter(b => b.filterTarget === 1);
-    if (visible.length === 0) return;
+    this._scatterDots = [];
+    if (visible.length === 0) {
+      ctx.fillStyle = "rgba(180,212,228,0.25)";
+      ctx.font = "11px 'Space Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.fillText("No transactions", W / 2, H / 2);
+      return;
+    }
 
-    // Compute bounds
-    const maxDrops = visible.reduce((m, b) => Math.max(m, b.drops), 1);
-    const pad = { l: 50, r: 14, t: 14, b: 26 };
+    // Log-scale Y axis based on effective drops
+    const effDrops = visible.map(b => b.effDrops);
+    const maxEff   = Math.max(...effDrops, 1);
+    const logMax   = Math.log10(Math.max(maxEff, 10));
+
+    const pad = { l: 56, r: 16, t: 16, b: 28 };
     const pw = W - pad.l - pad.r;
     const ph = H - pad.t - pad.b;
-
-    // Store dot positions for hit-testing
-    this._scatterDots = [];
 
     // Axes
     ctx.strokeStyle = "rgba(0,229,255,0.15)";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(pad.l, pad.t); ctx.lineTo(pad.l, H - pad.b); ctx.lineTo(W - pad.r, H - pad.b);
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, H - pad.b);
+    ctx.lineTo(W - pad.r, H - pad.b);
     ctx.stroke();
 
-    // Y-axis labels
+    // Y-axis labels (log scale)
     ctx.fillStyle = "rgba(180,212,228,0.4)";
     ctx.font = "9px 'Space Mono', monospace";
     ctx.textAlign = "right";
-    for (let i = 0; i <= 4; i++) {
-      const y = pad.t + ph * (1 - i / 4);
-      const val = maxDrops * i / 4;
+    const ySteps = 5;
+    for (let i = 0; i <= ySteps; i++) {
+      const frac = i / ySteps;
+      const y = pad.t + ph * (1 - frac);
+      const logVal = logMax * frac;
+      const val = Math.pow(10, logVal);
       ctx.fillText(fmtDropsShort(val), pad.l - 6, y + 3);
-      if (i > 0 && i < 4) {
+      if (i > 0 && i < ySteps) {
+        ctx.save();
         ctx.strokeStyle = "rgba(0,229,255,0.05)";
-        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(W - pad.r, y); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(pad.l, y);
+        ctx.lineTo(W - pad.r, y);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
     // X-axis label
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(180,212,228,0.3)";
-    ctx.fillText("TX index", pad.l + pw / 2, H - 4);
+    ctx.fillText("Transaction index", pad.l + pw / 2, H - 4);
 
     // Y-axis label
     ctx.save();
     ctx.translate(10, pad.t + ph / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText("Amount", 0, 0);
+    ctx.fillText("Value (log)", 0, 0);
     ctx.restore();
 
     // Dots
     for (let i = 0; i < visible.length; i++) {
-      const b = visible[i];
-      const idx = this.buildings.indexOf(b);
+      const b   = visible[i];
+      const idx = b.idx;
+      const ed  = b.effDrops;
+      const logEd = ed > 0 ? Math.log10(Math.max(ed, 1)) : 0;
       const x = pad.l + (i / Math.max(visible.length - 1, 1)) * pw;
-      const y = pad.t + ph * (1 - b.drops / maxDrops);
+      const y = pad.t + ph * (1 - logEd / logMax);
       const color = TX_COLORS[b.data.type || "Payment"] || DEFAULT_COLOR;
-      const hex = "#" + color.getHexString();
-
-      const isHovered = idx === this._hoveredIdx || idx === this._scatterHovered;
-      const radius = isHovered ? 5 : 3;
+      const hex   = "#" + color.getHexString();
+      const isHov = idx === this._hoveredIdx || idx === this._scatterHovered;
+      const radius = isHov ? 6 : 3;
 
       ctx.beginPath();
-      ctx.arc(x, y, radius, 0, Math.PI * 2);
-      ctx.fillStyle = isHovered ? hex : hex + "99";
-      ctx.fill();
-
-      if (isHovered) {
-        ctx.strokeStyle = hex;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
+      if (b.isFeeOnly) {
+        // Diamond shape for fee-only TXs
+        ctx.moveTo(x, y - radius);
+        ctx.lineTo(x + radius, y);
+        ctx.lineTo(x, y + radius);
+        ctx.lineTo(x - radius, y);
+        ctx.closePath();
+      } else {
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
       }
+      ctx.fillStyle = isHov ? hex : hex + "88";
+      ctx.fill();
+      if (isHov) { ctx.strokeStyle = hex; ctx.lineWidth = 2; ctx.stroke(); }
 
       this._scatterDots.push({ x, y, idx, bIdx: i });
     }
+
+    // Legend at top-right
+    ctx.font = "8px 'Space Mono', monospace";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "rgba(180,212,228,0.35)";
+    // Circle = has value
+    ctx.beginPath(); ctx.arc(W - pad.r - 80, pad.t + 6, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText("= value TX", W - pad.r - 74, pad.t + 9);
+    // Diamond = fee only
+    ctx.beginPath();
+    const dx = W - pad.r - 80, dy = pad.t + 20;
+    ctx.moveTo(dx, dy - 3); ctx.lineTo(dx + 3, dy); ctx.lineTo(dx, dy + 3); ctx.lineTo(dx - 3, dy);
+    ctx.closePath(); ctx.fill();
+    ctx.fillText("= fee only", W - pad.r - 74, pad.t + 23);
   }
 
   _onScatterHover(e) {
@@ -598,26 +710,28 @@ export class CityView {
     const rect = this._scatterCanvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    let closest = -1, bestDist = 12;
+    let closest = -1, bestDist = 14;
     for (const dot of this._scatterDots) {
       const d = Math.hypot(dot.x - mx, dot.y - my);
       if (d < bestDist) { bestDist = d; closest = dot.idx; }
     }
     if (closest !== this._scatterHovered) {
-      // Clear previous 3D hover
       if (this._scatterHovered >= 0 && this._scatterHovered !== this._hoveredIdx) {
         const pb = this.buildings[this._scatterHovered];
         if (pb) pb.hoverTarget = 0;
       }
       this._scatterHovered = closest;
-      // Set 3D hover
       if (closest >= 0) {
         this.buildings[closest].hoverTarget = 1;
         this._scatterCanvas.style.cursor = "pointer";
+        this._showScatterTip(closest, mx, my);
       } else {
         this._scatterCanvas.style.cursor = "default";
+        this._hideScatterTip();
       }
       this._renderScatter();
+    } else if (closest >= 0) {
+      this._showScatterTip(closest, mx, my);
     }
   }
 
@@ -628,6 +742,7 @@ export class CityView {
       this._scatterHovered = -1;
       this._renderScatter();
     }
+    this._hideScatterTip();
     if (this._scatterCanvas) this._scatterCanvas.style.cursor = "default";
   }
 
@@ -636,12 +751,35 @@ export class CityView {
     const rect = this._scatterCanvas.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
-    let closest = -1, bestDist = 12;
+    let closest = -1, bestDist = 14;
     for (const dot of this._scatterDots) {
       const d = Math.hypot(dot.x - mx, dot.y - my);
       if (d < bestDist) { bestDist = d; closest = dot.idx; }
     }
     if (closest >= 0) this._showPopup(this.buildings[closest]);
+  }
+
+  _showScatterTip(idx, mx, my) {
+    let tip = document.getElementById("city-scatter-tip");
+    if (!tip) {
+      tip = document.createElement("div");
+      tip.id = "city-scatter-tip";
+      (this._scatterWrap || document.body).appendChild(tip);
+    }
+    const b = this.buildings[idx];
+    const type = b.data.type || "Payment";
+    const hex = "#" + (TX_COLORS[type] || DEFAULT_COLOR).getHexString();
+    const val = b.isFeeOnly
+      ? "Fee only: " + fmtFee(b.data.fee)
+      : fmtAmount(b.data.amount);
+    tip.innerHTML = `<span style="color:${hex};font-weight:700">${esc(type)}</span><br>${val}`;
+    tip.style.display = "block";
+    tip.style.left = Math.min(mx + 12, (this._scatterCanvas?.offsetWidth || 300) - 150) + "px";
+    tip.style.top  = Math.max(0, my - 40) + "px";
+  }
+  _hideScatterTip() {
+    const t = document.getElementById("city-scatter-tip");
+    if (t) t.style.display = "none";
   }
 
   /* ═════════════════════════════════════════════════════════════════════════
@@ -662,15 +800,23 @@ export class CityView {
     const cx = ((this.gridCols - 1) * FULL) / 2;
     const cz = ((this.gridRows - 1) * FULL) / 2;
 
-    // Stars centered on city, far away
     this._addStars(cx, cz);
 
-    this.controls.target.set(cx, 15, cz);
+    /* ── Camera zoom based on city size ───────────────────────────────── */
+    const cityW = this.gridCols * FULL;
+    const cityD = this.gridRows * FULL;
+    const maxH  = this.buildings.reduce((m, b) => Math.max(m, b.height), MIN_H);
+    const diagonal = Math.sqrt(cityW * cityW + cityD * cityD);
+    const fovRad   = this.camera.fov * Math.PI / 180;
+    const fitDist  = Math.max(diagonal * 0.7, maxH * 2.5) / (2 * Math.tan(fovRad / 2));
+    const camDist  = Math.max(80, Math.min(fitDist * 1.15, 600));
+
+    this.controls.target.set(cx, maxH * 0.15, cz);
     this._dive = {
       active: true, t: 0,
-      from: new THREE.Vector3(cx, 450, cz + 15),
-      to:   new THREE.Vector3(cx + 90, 100, cz + 120),
-      look: new THREE.Vector3(cx, 10, cz),
+      from: new THREE.Vector3(cx, camDist * 1.8, cz + 15),
+      to:   new THREE.Vector3(cx + camDist * 0.55, camDist * 0.5, cz + camDist * 0.65),
+      look: new THREE.Vector3(cx, maxH * 0.12, cz),
     };
     this.camera.position.copy(this._dive.from);
     this.camera.lookAt(this._dive.look);
@@ -683,8 +829,9 @@ export class CityView {
     this._resizeH = () => this._resize();
     window.addEventListener("resize", this._resizeH);
 
-    // Initial stats + scatter render (after short delay so UI is visible)
-    setTimeout(() => { this._renderStats(); this._renderScatter(); }, 100);
+    // Open all sidebar panels & render after layout settles
+    this._openAllPanels();
+    setTimeout(() => { this._renderStats(); this._renderScatter(); }, 120);
   }
 
   close() {
@@ -692,15 +839,13 @@ export class CityView {
     if (this._animId) cancelAnimationFrame(this._animId);
     this._animId = null;
     this._clock.stop();
-    this.canvas.style.display = "none";
+    this.canvas.style.display  = "none";
     this.overlay.classList.remove("active");
     this.overlay.style.display = "none";
     if (this.popupEl) this.popupEl.classList.remove("visible");
     if (this._resizeH) window.removeEventListener("resize", this._resizeH);
     this._hideInfoBubble();
-    document.getElementById("city-filter-panel")?.classList.remove("visible");
-    document.getElementById("city-stats-panel")?.classList.remove("visible");
-    document.getElementById("city-scatter-panel")?.classList.remove("visible");
+    this._hideScatterTip();
     this._teardown();
   }
 
@@ -727,11 +872,12 @@ export class CityView {
         }
       });
     }
-    this.buildings  = [];
-    this._allMeshes = [];
-    this._hovered   = null;
+    this.buildings   = [];
+    this._allMeshes  = [];
+    this._hovered    = null;
     this._hoveredIdx = -1;
     this._scatterHovered = -1;
+    this._scatterDots = [];
   }
 
   _tag(o) { o.userData._c = true; return o; }
@@ -752,8 +898,11 @@ export class CityView {
     this.gridCols = Math.max(3, Math.ceil(Math.sqrt(totalCells * 1.15)));
     this.gridRows = Math.max(3, Math.ceil(totalCells / this.gridCols));
     const occupied = Array.from({ length: this.gridRows }, () => new Array(this.gridCols).fill(false));
-    const items = txs.map(tx => ({ tx, drops: amtDrops(tx.amount), t: dropsT(amtDrops(tx.amount)) }));
-    items.sort((a, b) => b.drops - a.drops);
+    const items = txs.map(tx => {
+      const ed = effectiveDrops(tx);
+      return { tx, drops: amtDrops(tx.amount), effDrops: ed, t: dropsT(ed) };
+    });
+    items.sort((a, b) => b.effDrops - a.effDrops);
     const placements = [];
     for (const item of items) {
       let placed = false;
@@ -802,22 +951,34 @@ export class CityView {
     const cx = (this.gridCols - 1) * FULL / 2;
     const cz = (this.gridRows - 1) * FULL / 2;
     for (let i = 0; i < placements.length; i++) {
-      const p = placements[i], tx = p.tx, t = p.t;
+      const p  = placements[i];
+      const tx = p.tx;
+      const t  = p.t;
+      const isFeeOnly = TX_NO_AMOUNT.has(tx.type || "Payment") && p.drops === 0;
       const fw = p.cellW * CELL + Math.max(0, p.cellW - 1) * GAP;
       const fd = p.cellH * CELL + Math.max(0, p.cellH - 1) * GAP;
-      const px = p.col * FULL + fw / 2, pz = p.row * FULL + fd / 2;
-      const h = Math.max(MIN_H, MIN_H + t * (MAX_H - MIN_H) * (0.78 + Math.random() * 0.44));
+      const px = p.col * FULL + fw / 2;
+      const pz = p.row * FULL + fd / 2;
+      const h  = isFeeOnly
+        ? MIN_H * (0.25 + Math.random() * 0.35)
+        : Math.max(MIN_H, MIN_H + t * (MAX_H - MIN_H) * (0.78 + Math.random() * 0.44));
       const txType = tx.type || "Payment";
-      const color = (TX_COLORS[txType] || DEFAULT_COLOR).clone();
-      const fill = 0.82 + Math.random() * 0.14;
-      const geos = makeBuildingParts(fw * fill, fd * fill, h);
+      const color  = (TX_COLORS[txType] || DEFAULT_COLOR).clone();
+      const fill   = 0.82 + Math.random() * 0.14;
+      const geos   = makeBuildingParts(fw * fill, fd * fill, h, isFeeOnly);
+
       const bodyMat = new THREE.MeshStandardMaterial({
-        color: 0x0a0a12, emissive: color, emissiveIntensity: 0.04,
-        metalness: 0.7, roughness: 0.45, transparent: true, opacity: 0.92,
+        color: isFeeOnly ? 0x080818 : 0x0a0a12,
+        emissive: color,
+        emissiveIntensity: isFeeOnly ? 0.08 : 0.04,
+        metalness: 0.7, roughness: 0.45,
+        transparent: true, opacity: isFeeOnly ? 0.7 : 0.92,
       });
       const wireMat = new THREE.LineBasicMaterial({
-        color: color.clone().multiplyScalar(0.45), transparent: true, opacity: 0.75,
+        color: color.clone().multiplyScalar(isFeeOnly ? 0.6 : 0.45),
+        transparent: true, opacity: isFeeOnly ? 0.5 : 0.75,
       });
+
       const group = new THREE.Group();
       group.position.set(px, 0, pz);
       this._tag(group);
@@ -830,14 +991,16 @@ export class CityView {
         group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 15), wireMat));
       }
       this.scene.add(group);
-      const dist = Math.sqrt((px - cx) ** 2 + (pz - cz) ** 2);
+      const dist    = Math.sqrt((px - cx) ** 2 + (pz - cz) ** 2);
       const maxDist = Math.sqrt(cx ** 2 + cz ** 2) || 1;
       this.buildings.push({
-        group, meshes, data: tx, height: h, color, bodyMat, wireMat,
+        idx: i, group, meshes, data: tx, height: h, color, bodyMat, wireMat,
         delay: 0.5 + (dist / maxDist) * 1.5,
         buildT: 0, hoverT: 0, hoverTarget: 0,
         filterT: 1, filterTarget: 1,
-        drops: amtDrops(tx.amount),
+        drops: p.drops,
+        effDrops: p.effDrops,
+        isFeeOnly,
       });
     }
     this._allMeshes = this.buildings.flatMap(b => b.meshes);
@@ -860,7 +1023,7 @@ export class CityView {
 
     if (this._dive.active) {
       this._dive.t += dt * 0.28;
-      const raw = Math.min(this._dive.t, 1);
+      const raw  = Math.min(this._dive.t, 1);
       const ease = 1 - Math.pow(1 - raw, 3);
       this.camera.position.lerpVectors(this._dive.from, this._dive.to, ease);
       this.camera.lookAt(this._dive.look);
@@ -888,12 +1051,11 @@ export class CityView {
         (1 + b.hoverT * 0.025) * Math.max(vis, 0.001),
       );
       b.group.visible = b.filterT > 0.005;
-      b.bodyMat.emissiveIntensity = 0.04 + b.hoverT * 0.12;
+      b.bodyMat.emissiveIntensity = (b.isFeeOnly ? 0.08 : 0.04) + b.hoverT * 0.14;
       b.wireMat.color.copy(b.color).multiplyScalar(0.45 + b.hoverT * 0.55);
     }
 
     if (needScatterUpdate) this._renderScatter();
-
     this.controls.update();
     this.composer.render();
   }
@@ -910,7 +1072,7 @@ export class CityView {
     if (!this.active || this._dive?.active) return;
     this._updateMouse(e);
     this._ray.setFromCamera(this._mouse, this.camera);
-    const vis = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
+    const vis  = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
     const hits = this._ray.intersectObjects(vis, false);
     if (hits.length) {
       const idx = hits[0].object.userData.buildingIdx;
@@ -924,58 +1086,78 @@ export class CityView {
     if (!this.active || this._dive?.active) return;
     this._updateMouse(e);
     this._ray.setFromCamera(this._mouse, this.camera);
-    const vis = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
+    const vis  = this.buildings.filter(b => b.filterT > 0.5).flatMap(b => b.meshes);
     const hits = this._ray.intersectObjects(vis, false);
-    const prev = this._hovered;
+    const prev    = this._hovered;
     const prevIdx = this._hoveredIdx;
-    this._hovered = null;
+    this._hovered    = null;
     this._hoveredIdx = -1;
     if (hits.length) {
       const idx = hits[0].object.userData.buildingIdx;
       if (idx !== undefined) {
-        this._hovered = this.buildings[idx];
+        this._hovered    = this.buildings[idx];
         this._hoveredIdx = idx;
         this._hovered.hoverTarget = 1;
       }
     }
     if (prev && prev !== this._hovered) prev.hoverTarget = 0;
     this.canvas.style.cursor = this._hovered ? "pointer" : "default";
-    // Update scatter highlights
     if (prevIdx !== this._hoveredIdx) this._renderScatter();
   }
 
-  /* ─── Popup ──────────────────────────────────────────────────────────── */
+  /* ─── Popup — enhanced for missing values ────────────────────────────── */
   _showPopup(b) {
     if (!this.popupEl) return;
-    const tx     = b.data;
-    const txType = tx.type || "Unknown";
-    const color  = TX_COLORS[txType] || DEFAULT_COLOR;
-    const hex    = "#" + color.getHexString();
-    const hash    = tx.hash        || "—";
-    const account = tx.account     || "—";
-    const dest    = tx.destination || "";
-    const amount  = tx.amount;
-    const fee     = tx.fee;
-    const desc    = TX_DESCRIPTIONS[txType] || "A transaction on the XRP Ledger.";
+    const tx       = b.data;
+    const txType   = tx.type || "Unknown";
+    const color    = TX_COLORS[txType] || DEFAULT_COLOR;
+    const hex      = "#" + color.getHexString();
+    const hash     = tx.hash        || "—";
+    const account  = tx.account     || "—";
+    const dest     = tx.destination || "";
+    const amount   = tx.amount;
+    const fee      = tx.fee;
+    const desc     = TX_DESCRIPTIONS[txType] || "A transaction on the XRP Ledger.";
+    const valNote  = TX_VALUE_NOTE[txType] || "";
+
+    let amountHtml;
+    if (b.isFeeOnly) {
+      amountHtml = `<span class="city-popup-na">N/A</span>
+        <span class="city-popup-note" title="${esc(valNote)}">${esc(valNote)}</span>`;
+    } else {
+      amountHtml = fmtAmount(amount);
+    }
+
+    let destHtml;
+    if (dest) {
+      destHtml = `<div class="field"><span class="label" data-popup-info="Destination">Destination ⓘ</span> ${esc(dest.substring(0, 20))}…</div>`;
+    } else if (TX_NO_AMOUNT.has(txType)) {
+      destHtml = `<div class="field"><span class="label">Destination</span> <span class="city-popup-na">N/A — ${esc(txType)} has no recipient</span></div>`;
+    } else {
+      destHtml = "";
+    }
 
     this.popupEl.innerHTML = `
       <button class="close-btn" id="city-popup-close">&times;</button>
       <h3 style="color:${hex};margin:0 0 6px;font-size:13px;letter-spacing:2px;
           border-bottom:1px solid ${hex}33;padding-bottom:8px;text-transform:uppercase;">
-        ${esc(txType)}</h3>
+        ${esc(txType)}
+        ${b.isFeeOnly ? '<span class="city-popup-fee-badge">FEE ONLY</span>' : ""}
+      </h3>
       <div class="city-popup-desc">${esc(desc)}</div>
       <div class="city-popup-fields">
         <div class="field"><span class="label" data-popup-info="Hash">Hash ⓘ</span> ${esc(hash.substring(0, 16))}…</div>
         <div class="field"><span class="label" data-popup-info="Account">Account ⓘ</span> ${esc(account.substring(0, 20))}…</div>
-        ${dest ? `<div class="field"><span class="label" data-popup-info="Destination">Dest ⓘ</span> ${esc(dest.substring(0, 20))}…</div>` : ""}
-        <div class="field"><span class="label" data-popup-info="Amount">Amount ⓘ</span> ${fmtAmount(amount)}</div>
+        ${destHtml}
+        <div class="field"><span class="label" data-popup-info="Amount">Amount ⓘ</span> ${amountHtml}</div>
         <div class="field"><span class="label" data-popup-info="Fee">Fee ⓘ</span> ${fmtFee(fee)}</div>
-        <div class="field"><span class="label" data-popup-info="Building Height">Height ⓘ</span> ${b.height.toFixed(0)}u</div>
+        <div class="field"><span class="label" data-popup-info="Building Height">Building ⓘ</span> ${b.height.toFixed(1)}u${b.isFeeOnly ? " (scaled by fee)" : ""}</div>
       </div>`;
+
     this.popupEl.classList.add("visible");
-    document.getElementById("city-popup-close")?.addEventListener("click", () => {
-      this.popupEl.classList.remove("visible");
-    });
+    document.getElementById("city-popup-close")?.addEventListener("click", () =>
+      this.popupEl.classList.remove("visible"),
+    );
     this.popupEl.querySelectorAll("[data-popup-info]").forEach(el => {
       const k = el.getAttribute("data-popup-info");
       if (FIELD_DESCRIPTIONS[k]) {
