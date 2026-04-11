@@ -641,7 +641,8 @@ xrplClient.on("ledger", (ledger) => {
   ledgerIndexEl.textContent = `LEDGER #${ledger.ledger_index}`;
   txCountEl.textContent = `TX: ${ledger.txn_count ?? "--"}`;
 
-  // Snapshot pending txs now, but delay block creation until lasers arrive (~1.3s)
+  // Snapshot pending txs now, but delay block creation until all laser
+  // animations for this ledger have completed (LASER_LIFETIME = 2000ms + buffer).
   const pendingSnapshot = ledgerBlocks.snapshotPending();
   setTimeout(() => {
     ledgerBlocks.createBlock(
@@ -650,7 +651,7 @@ xrplClient.on("ledger", (ledger) => {
       blockchainRing.progress,
       pendingSnapshot,
     );
-  }, 1300);
+  }, 2200);
 });
 
 // Fire a laser for each incoming transaction + accumulate for next block

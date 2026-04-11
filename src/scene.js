@@ -8,7 +8,7 @@ export function createScene() {
   // Renderer
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(window.devicePixelRatio);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
   document.body.appendChild(renderer.domElement);
@@ -68,6 +68,7 @@ export function createScene() {
   nightTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   nightTexture.minFilter = THREE.LinearMipmapLinearFilter;
   nightTexture.magFilter = THREE.LinearFilter;
+  nightTexture.generateMipmaps = true;
 
   const earthMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -94,16 +95,35 @@ export function createScene() {
       varying vec3 vNormal;
       varying vec3 vPosition;
       void main() {
-        vec4 nightColor = texture2D(nightMap, vUv);
-        // City lights - warm tones, boosted
-        vec3 lights = nightColor.rgb * 2.2;
-        // Very dark neutral base
-        vec3 base = vec3(0.01, 0.012, 0.018);
-        // Subtle edge rim
+        // ── Adaptive unsharp-mask sharpening ──────────────────────────
+        vec2 dx = dFdx(vUv) * 0.5;
+        vec2 dy = dFdy(vUv) * 0.5;
+        vec4 c0 = texture2D(nightMap, vUv);
+        vec4 blur = ( texture2D(nightMap, vUv + dx)
+                    + texture2D(nightMap, vUv - dx)
+                    + texture2D(nightMap, vUv + dy)
+                    + texture2D(nightMap, vUv - dy) ) * 0.25;
+        vec4 sharp = clamp(c0 + (c0 - blur) * 1.8, 0.0, 1.0);
+
+        // City lights: warm orange-yellow tint (like real sodium lamps)
+        float lum = dot(sharp.rgb, vec3(0.299, 0.587, 0.114));
+        vec3 warmLights = sharp.rgb * vec3(1.15, 1.05, 0.75);
+        // Boost bright clusters more than dim ones (gamma-like response)
+        vec3 lights = warmLights * pow(lum + 0.001, 0.5) * 3.2;
+
+        // Deep space-black base with very faint deep blue for oceans
+        vec3 base = vec3(0.004, 0.006, 0.012);
+
+        // Atmospheric rim — soft blue-cyan halo on the limb
         vec3 viewDir = normalize(-vPosition);
-        float rim = 1.0 - max(dot(viewDir, vNormal), 0.0);
-        rim = pow(rim, 3.0);
-        vec3 rimColor = glowColor * rim * glowIntensity;
+        float facing = max(dot(viewDir, vNormal), 0.0);
+        float rim = pow(1.0 - facing, 4.0);
+        vec3 rimColor = vec3(0.05, 0.25, 0.55) * rim * 0.6;
+
+        // Thin inner atmosphere haze (slightly brighter, narrower)
+        float innerRim = pow(1.0 - facing, 8.0) * 0.4;
+        rimColor += vec3(0.1, 0.4, 0.8) * innerRim;
+
         vec3 finalColor = base + lights + rimColor;
         gl_FragColor = vec4(finalColor, 1.0);
       }
