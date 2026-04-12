@@ -1,3 +1,4 @@
+import * as THREE from "three";
 import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
@@ -9,15 +10,135 @@ const cityCanvas  = document.getElementById("city-canvas");
 const cityOverlay = document.getElementById("city-overlay");
 const cityView    = new CityView(cityCanvas, cityOverlay);
 
-// Back button
-document.getElementById("city-back-btn").addEventListener("click", () => {
+/* ═══════════════════════════════════════════════════════════════════════════
+   CITY TRANSITION — zoom into / out of Earth surface
+   ═══════════════════════════════════════════════════════════════════════════ */
+const RIPPLE_EPOCH = 946684800;
+const transitionOverlay = document.getElementById("city-transition");
+const transitionText    = transitionOverlay.querySelector(".transition-text");
+let _currentCityBlock   = null;      // currently displayed block data
+let _savedCamPos        = null;      // camera position before entering city
+let _savedCamTarget     = null;      // controls target before entering city
+let _cityTransitioning  = false;
+
+function rippleTimeToDate(t) {
+  return new Date((t + RIPPLE_EPOCH) * 1000);
+}
+
+function formatBlockTime(closeTime) {
+  if (!closeTime) return "";
+  const d = (typeof closeTime === "number" && closeTime < 1e12)
+    ? rippleTimeToDate(closeTime)
+    : new Date(closeTime);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** Animate camera with ease-out cubic */
+function tweenCamera(cam, ctrl, toPos, toLook, duration) {
+  return new Promise((resolve) => {
+    const from = cam.position.clone();
+    const fromTarget = ctrl.target.clone();
+    const start = performance.now();
+    function tick() {
+      const raw = Math.min(1, (performance.now() - start) / duration);
+      const t = 1 - Math.pow(1 - raw, 3);
+      cam.position.lerpVectors(from, toPos, t);
+      ctrl.target.lerpVectors(fromTarget, toLook, t);
+      ctrl.update();
+      if (raw < 1) requestAnimationFrame(tick);
+      else resolve();
+    }
+    tick();
+  });
+}
+
+/** Open city view with a zoom-into-earth transition */
+async function enterCity(blockData, globeCamera, globeControls) {
+  if (_cityTransitioning) return;
+  _cityTransitioning = true;
+  _currentCityBlock = blockData;
+
+  // Save camera state for later restoration
+  _savedCamPos    = globeCamera.position.clone();
+  _savedCamTarget = globeControls.target.clone();
+
+  // Compute a point on Earth surface to zoom towards
+  const camDir = globeCamera.position.clone().normalize();
+  const surfacePos = camDir.clone().multiplyScalar(1.05); // just above Earth surface
+  const closePos = camDir.clone().multiplyScalar(1.15);
+
+  // Phase 1: Zoom camera into Earth (800ms)
+  transitionText.textContent = `ENTERING LEDGER #${blockData.ledger_index}`;
+  await tweenCamera(globeCamera, globeControls, closePos, surfacePos, 800);
+
+  // Phase 2: Flash transition overlay
+  transitionOverlay.classList.add("active");
+  await new Promise(r => setTimeout(r, 500));
+
+  // Phase 3: Open city behind overlay
+  updateCityInfo(blockData);
+  cityView.open(blockData);
+
+  // Phase 4: Fade out overlay
+  await new Promise(r => setTimeout(r, 200));
+  transitionOverlay.classList.remove("active");
+  _cityTransitioning = false;
+}
+
+/** Close city view with a zoom-out-from-earth transition */
+async function exitCity(globeCamera, globeControls) {
+  if (_cityTransitioning || !cityView.active) return;
+  _cityTransitioning = true;
+
+  // Phase 1: Flash transition overlay
+  transitionText.textContent = "RETURNING TO GLOBE";
+  transitionOverlay.classList.add("active");
+  await new Promise(r => setTimeout(r, 450));
+
+  // Phase 2: Close city behind overlay
   cityView.close();
+
+  // Phase 3: Restore camera to a pulled-back position
+  const restorePos = _savedCamPos || new THREE.Vector3(0, 0, 3);
+  const restoreTarget = _savedCamTarget || new THREE.Vector3(0, 0, 0);
+  globeCamera.position.copy(restorePos.clone().normalize().multiplyScalar(1.15));
+  globeControls.target.copy(restoreTarget);
+  globeControls.update();
+
+  await new Promise(r => setTimeout(r, 150));
+  transitionOverlay.classList.remove("active");
+
+  // Phase 4: Smoothly pull camera back out (600ms)
+  await tweenCamera(globeCamera, globeControls, restorePos, restoreTarget, 600);
+  _cityTransitioning = false;
+}
+
+function updateCityInfo(blockData) {
+  const cityInfoEl = document.getElementById("city-ledger-info");
+  const cityTimeEl = document.getElementById("city-block-time");
+  if (cityInfoEl) {
+    cityInfoEl.innerHTML = `
+      <div style="color:var(--cyan);font-weight:700;letter-spacing:2px;margin-bottom:4px;">LEDGER #${blockData.ledger_index}</div>
+      <div>${blockData.txn_count} transactions</div>
+      <div style="color:var(--text-dim);font-size:11px;">${blockData.dominantType}</div>
+    `;
+  }
+  if (cityTimeEl) {
+    cityTimeEl.textContent = formatBlockTime(blockData.close_time);
+  }
+}
+
+// Back button — with transition
+document.getElementById("city-back-btn").addEventListener("click", () => {
+  exitCity(camera, controls);
 });
 
-// Escape to close city
+// Escape to close city — with transition
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && cityView.active) {
-    cityView.close();
+    exitCity(camera, controls);
   }
 });
 
@@ -319,16 +440,7 @@ setOnBlockClick((data) => {
   enterBtn.textContent = "\uD83C\uDFD9 ENTER CITY VIEW";
   enterBtn.addEventListener("click", () => {
     blockPanel.classList.remove("visible");
-    // Update city ledger info
-    const cityInfoEl = document.getElementById("city-ledger-info");
-    if (cityInfoEl) {
-      cityInfoEl.innerHTML = `
-        <div style="color:var(--cyan);font-weight:700;letter-spacing:2px;margin-bottom:4px;">LEDGER #${data.ledger_index}</div>
-        <div>${data.txn_count} transactions</div>
-        <div style="color:var(--text-dim);font-size:11px;">${data.dominantType}</div>
-      `;
-    }
-    cityView.open(data);
+    enterCity(data, camera, controls);
   });
   blockContent.appendChild(enterBtn);
 });
@@ -385,8 +497,129 @@ updateFilterTags();
 // XRPL client - read only
 const xrplClient = new XRPLClient();
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   CITY BLOCK NAVIGATION — prev / next arrows + search
+   ═══════════════════════════════════════════════════════════════════════════ */
+const cityPrevBtn       = document.getElementById("city-prev-block");
+const cityNextBtn       = document.getElementById("city-next-block");
+const citySearchInput   = document.getElementById("city-search-input");
+const citySearchGo      = document.getElementById("city-search-go");
+const citySearchStatus  = document.getElementById("city-search-status");
+
+let _cityNavBusy = false;
+
+/** Convert raw ledger response to the blockData format CityView expects */
+function ledgerToBlockData(ledger) {
+  const txs = (ledger.transactions || []).map((raw) => {
+    const inner = typeof raw === "object" ? (raw.tx_json || raw.tx || raw) : {};
+    const txType = inner.TransactionType || "Payment";
+    return {
+      type:        txType,
+      hash:        raw.hash || inner.hash || inner.Hash || "unknown",
+      account:     inner.Account || "unknown",
+      destination: inner.Destination || "",
+      amount:      inner.Amount || inner.DeliverMax || "--",
+      fee:         inner.Fee || "12",
+    };
+  });
+  const typeCounts = {};
+  for (const tx of txs) typeCounts[tx.type] = (typeCounts[tx.type] || 0) + 1;
+  let dominantType = "Payment", maxC = 0;
+  for (const [t, c] of Object.entries(typeCounts)) { if (c > maxC) { dominantType = t; maxC = c; } }
+
+  return {
+    ledger_index: ledger.ledger_index,
+    txn_count:    txs.length,
+    close_time:   ledger.close_time,
+    transactions: txs,
+    dominantType,
+  };
+}
+
+/** Navigate to an adjacent block */
+async function navigateCityBlock(delta) {
+  if (_cityNavBusy || !_currentCityBlock) return;
+  const targetIdx = _currentCityBlock.ledger_index + delta;
+  if (targetIdx < 1) return;
+  _cityNavBusy = true;
+  const btn = delta < 0 ? cityPrevBtn : cityNextBtn;
+  btn.classList.add("loading");
+  citySearchStatus.textContent = "";
+  try {
+    const ledger = await xrplClient.getLedger(targetIdx);
+    if (!ledger) throw new Error("Ledger not found");
+    const blockData = ledgerToBlockData(ledger);
+    _currentCityBlock = blockData;
+    updateCityInfo(blockData);
+    cityView.close();
+    cityView.open(blockData);
+  } catch (err) {
+    console.error("Block nav error:", err);
+    citySearchStatus.textContent = `Ledger #${targetIdx} not available`;
+    setTimeout(() => { citySearchStatus.textContent = ""; }, 3000);
+  }
+  btn.classList.remove("loading");
+  _cityNavBusy = false;
+}
+
+cityPrevBtn.addEventListener("click", () => navigateCityBlock(-1));
+cityNextBtn.addEventListener("click", () => navigateCityBlock(1));
+
+/** Search for a specific block from city view */
+async function citySearch() {
+  const val = citySearchInput.value.trim();
+  if (!val || _cityNavBusy) return;
+  _cityNavBusy = true;
+  citySearchStatus.textContent = "";
+
+  try {
+    let targetIdx;
+    // Pure number → ledger index
+    if (/^\d+$/.test(val)) {
+      targetIdx = parseInt(val, 10);
+    } else {
+      // Try date
+      let dateStr = val;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) dateStr += "T00:00:00";
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        citySearchStatus.textContent = "Invalid format";
+        _cityNavBusy = false;
+        return;
+      }
+      if (date > new Date()) {
+        citySearchStatus.textContent = "Future date";
+        _cityNavBusy = false;
+        return;
+      }
+      citySearchStatus.textContent = "Searching...";
+      targetIdx = await xrplClient.ledgerIndexForDate(date);
+    }
+
+    citySearchStatus.textContent = "Loading...";
+    const ledger = await xrplClient.getLedger(targetIdx);
+    if (!ledger) throw new Error("Not found");
+    const blockData = ledgerToBlockData(ledger);
+    _currentCityBlock = blockData;
+    updateCityInfo(blockData);
+    cityView.close();
+    cityView.open(blockData);
+    citySearchStatus.textContent = "";
+    citySearchInput.value = "";
+  } catch (err) {
+    console.error("City search error:", err);
+    citySearchStatus.textContent = "Not found";
+    setTimeout(() => { citySearchStatus.textContent = ""; }, 3000);
+  }
+  _cityNavBusy = false;
+}
+
+citySearchGo.addEventListener("click", citySearch);
+citySearchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") citySearch();
+});
+
 // ========= HISTORY MODAL =========
-const RIPPLE_EPOCH = 946684800;
 const historyBtn = document.getElementById("history-btn");
 const historyBackdrop = document.getElementById("history-backdrop");
 const historyModal = document.getElementById("history-modal");

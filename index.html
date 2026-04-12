@@ -705,6 +705,48 @@
 
       #history-loading.active { display: block; }
 
+      /* ─── City Transition Overlay ─────────────────────────── */
+      #city-transition {
+        position: fixed;
+        inset: 0;
+        z-index: 29;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(ellipse at center, rgba(0,20,40,0.0) 0%, rgba(0,5,18,1) 70%);
+        transition: opacity 0.6s ease;
+      }
+      #city-transition.active {
+        opacity: 1;
+      }
+      #city-transition .transition-text {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-family: var(--font);
+        font-size: 14px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        text-shadow: 0 0 20px rgba(0,229,255,0.5);
+        opacity: 0;
+        transition: opacity 0.4s ease 0.2s;
+      }
+      #city-transition.active .transition-text {
+        opacity: 1;
+      }
+      #city-transition .transition-scanline {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 3px,
+          rgba(0,229,255,0.015) 3px,
+          rgba(0,229,255,0.015) 4px
+        );
+        pointer-events: none;
+      }
+
       /* ─── City View ─────────────────────────────────────────── */
       #city-canvas {
         position: fixed;
@@ -759,6 +801,104 @@
         background: rgba(0, 229, 255, 0.10);
         border-color: var(--border-h);
         box-shadow: var(--glow-c);
+      }
+
+      /* ── City block navigation arrows ────────────────────────── */
+      .city-nav-arrow {
+        pointer-events: all;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        backdrop-filter: var(--blur);
+        border-radius: var(--radius);
+        height: 36px;
+        width: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s;
+        flex-shrink: 0;
+      }
+      .city-nav-arrow:hover:not(:disabled) {
+        background: rgba(0, 229, 255, 0.10);
+        border-color: var(--border-h);
+        box-shadow: var(--glow-c);
+      }
+      .city-nav-arrow:disabled {
+        opacity: 0.25;
+        cursor: default;
+      }
+      .city-nav-arrow.loading {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+
+      /* ── City block time display ─────────────────────────────── */
+      #city-block-time {
+        pointer-events: none;
+        font-family: var(--font);
+        font-size: 11px;
+        color: rgba(0, 229, 255, 0.55);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      /* ── City search bar ─────────────────────────────────────── */
+      #city-search-wrap {
+        pointer-events: all;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+      }
+      #city-search-input {
+        background: rgba(0, 229, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 11px;
+        padding: 7px 10px;
+        width: 200px;
+        outline: none;
+        transition: border-color 0.15s, width 0.25s;
+      }
+      #city-search-input::placeholder { color: var(--text-dim); }
+      #city-search-input:focus {
+        border-color: rgba(0, 229, 255, 0.45);
+        width: 260px;
+      }
+      #city-search-go {
+        pointer-events: all;
+        background: rgba(0, 229, 255, 0.08);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        height: 32px;
+        padding: 0 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.18s, border-color 0.18s;
+      }
+      #city-search-go:hover {
+        background: rgba(0, 229, 255, 0.16);
+        border-color: var(--border-h);
+      }
+      #city-search-status {
+        color: rgba(255, 68, 100, 0.6);
+        font-family: var(--font);
+        font-size: 10px;
+        white-space: nowrap;
+        min-width: 0;
+        pointer-events: none;
       }
 
       #city-ledger-info {
@@ -1605,14 +1745,28 @@
       <div id="block-content"></div>
     </div>
 
+    <!-- City Transition Overlay -->
+    <div id="city-transition">
+      <div class="transition-scanline"></div>
+      <div class="transition-text">ENTERING LEDGER</div>
+    </div>
+
     <!-- City View -->
     <canvas id="city-canvas"></canvas>
     <div id="city-overlay">
 
-      <!-- Top bar: back + ledger info -->
+      <!-- Top bar: back + nav + ledger info + search -->
       <div id="city-top-bar">
         <button id="city-back-btn">← Back to Globe</button>
+        <button class="city-nav-arrow" id="city-prev-block" title="Previous block">◀</button>
         <div id="city-ledger-info"></div>
+        <span id="city-block-time"></span>
+        <button class="city-nav-arrow" id="city-next-block" title="Next block">▶</button>
+        <div id="city-search-wrap">
+          <input id="city-search-input" type="text" placeholder="Ledger # or date (YYYY-MM-DD)" />
+          <button id="city-search-go">Go</button>
+          <span id="city-search-status"></span>
+        </div>
       </div>
 
       <!-- Right sidebar: 3 collapsible panels -->
