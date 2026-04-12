@@ -21,3 +21,6 @@ backend/.env
 .DS_Store
 package-lock.json
 *.log
+
+backend/.env
+frontend/.env
