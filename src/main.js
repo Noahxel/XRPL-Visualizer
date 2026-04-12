@@ -176,6 +176,7 @@ const {
   isPaused,
   setOnBlockClick,
   setOnLaserClick,
+  setOnLaserHover,
 } = createScene();
 
 // Globe drag detection for quest system
@@ -210,13 +211,10 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// TX detail panel (for clicking frozen lasers)
+// TX detail tooltip (hover on flying lasers)
 const txPanel = document.getElementById("tx-panel");
 const txTitle = document.getElementById("tx-title");
 const txContent = document.getElementById("tx-content");
-document.getElementById("tx-panel-close").addEventListener("click", () => {
-  txPanel.classList.remove("visible");
-});
 
 function formatAmount(amount) {
   if (!amount) return "--";
@@ -230,7 +228,11 @@ function formatAmount(amount) {
   return JSON.stringify(amount);
 }
 
-setOnLaserClick((txRaw) => {
+setOnLaserHover((txRaw, screenX, screenY) => {
+  if (!txRaw) {
+    txPanel.classList.remove("visible");
+    return;
+  }
   const inner = txRaw.tx_json || txRaw.transaction || txRaw;
   const txType = inner.TransactionType || "Unknown";
   const color = TX_COLORS[txType] || DEFAULT_COLOR;
@@ -244,29 +246,24 @@ setOnLaserClick((txRaw) => {
   const feeXRP =
     fee !== "--" ? (parseInt(fee, 10) / 1_000_000).toFixed(6) + " XRP" : "--";
 
-  txTitle.textContent = "TRANSACTION";
+  txTitle.textContent = txType;
+  txTitle.style.color = hex;
   let html = `
-    <div class="field"><span class="label">Type:</span> <span style="color:${hex}">${txType}</span></div>
-    <div class="field"><span class="label">Hash:</span> ${hash.substring(0, 20)}...</div>
-    <div class="field"><span class="label">Account:</span> ${account.substring(0, 20)}...</div>
+    <div class="field"><span class="label">Hash:</span> ${hash.substring(0, 16)}...</div>
+    <div class="field"><span class="label">Account:</span> ${account.substring(0, 16)}...</div>
   `;
   if (dest !== "--") {
-    html += `<div class="field"><span class="label">Destination:</span> ${dest.substring(0, 20)}...</div>`;
+    html += `<div class="field"><span class="label">Dest:</span> ${dest.substring(0, 16)}...</div>`;
   }
   html += `
     <div class="field"><span class="label">Amount:</span> ${formatAmount(amount)}</div>
     <div class="field"><span class="label">Fee:</span> ${feeXRP}</div>
   `;
-  if (inner.TakerGets) {
-    html += `<div class="field"><span class="label">TakerGets:</span> ${formatAmount(inner.TakerGets)}</div>`;
-  }
-  if (inner.TakerPays) {
-    html += `<div class="field"><span class="label">TakerPays:</span> ${formatAmount(inner.TakerPays)}</div>`;
-  }
-  if (txRaw.engine_result) {
-    html += `<div class="field"><span class="label">Result:</span> ${txRaw.engine_result}</div>`;
-  }
   txContent.innerHTML = html;
+
+  // Position above the transaction with offset
+  txPanel.style.left = screenX + "px";
+  txPanel.style.top = (screenY - 16) + "px";
   txPanel.classList.add("visible");
 });
 
@@ -464,16 +461,16 @@ setOnBlockClick((data) => {
   blockPanel.classList.add("visible");
   notifyQuestEvent("block-click", data);
 
-  // "Enter City" button inside block panel
+  // "Enter City" button at top of block panel
   const enterBtn = document.createElement("button");
   enterBtn.className = "ui-btn";
-  enterBtn.style.cssText = "margin-top:12px;width:100%;pointer-events:all;";
+  enterBtn.style.cssText = "margin-bottom:10px;width:100%;pointer-events:all;";
   enterBtn.textContent = "\uD83C\uDFD9 ENTER CITY VIEW";
   enterBtn.addEventListener("click", () => {
     blockPanel.classList.remove("visible");
     enterCity(data, camera, controls);
   });
-  blockContent.appendChild(enterBtn);
+  blockContent.insertBefore(enterBtn, blockContent.firstChild);
 });
 
 // UI refs
@@ -1007,8 +1004,8 @@ async function dismissLanding() {
   // Fade out landing
   landingEl.classList.add("hidden");
 
-  // Zoom camera from far (8) to normal orbit (3) over 2s
-  const targetPos = new THREE.Vector3(0, 0.15, 3);
+  // Zoom camera from far (8) to normal orbit over 2s
+  const targetPos = new THREE.Vector3(0, 0.15, 4.5);
   const targetLook = new THREE.Vector3(0, 0, 0);
   controls.enabled = false;
   await tweenCamera(camera, controls, targetPos, targetLook, 2000, "easeInOutCubic");
@@ -1029,7 +1026,7 @@ async function dismissLandingAndDemo() {
 
   landingEl.classList.add("hidden");
 
-  const targetPos = new THREE.Vector3(0, 0.15, 3);
+  const targetPos = new THREE.Vector3(0, 0.15, 4.5);
   const targetLook = new THREE.Vector3(0, 0, 0);
   controls.enabled = false;
   await tweenCamera(camera, controls, targetPos, targetLook, 1800, "easeInOutCubic");
