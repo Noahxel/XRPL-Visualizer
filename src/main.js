@@ -35,15 +35,23 @@ function formatBlockTime(closeTime) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
-/** Animate camera with ease-out cubic */
-function tweenCamera(cam, ctrl, toPos, toLook, duration) {
+/** Animate camera with custom easing */
+function tweenCamera(cam, ctrl, toPos, toLook, duration, easing = "easeInOutCubic") {
   return new Promise((resolve) => {
     const from = cam.position.clone();
     const fromTarget = ctrl.target.clone();
     const start = performance.now();
+    function ease(raw) {
+      if (easing === "easeInCubic") return raw * raw * raw;
+      if (easing === "easeOutCubic") return 1 - Math.pow(1 - raw, 3);
+      // easeInOutCubic
+      return raw < 0.5
+        ? 4 * raw * raw * raw
+        : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    }
     function tick() {
       const raw = Math.min(1, (performance.now() - start) / duration);
-      const t = 1 - Math.pow(1 - raw, 3);
+      const t = ease(raw);
       cam.position.lerpVectors(from, toPos, t);
       ctrl.target.lerpVectors(fromTarget, toLook, t);
       ctrl.update();
@@ -54,7 +62,7 @@ function tweenCamera(cam, ctrl, toPos, toLook, duration) {
   });
 }
 
-/** Open city view with a zoom-into-earth transition */
+/** Open city view with a cinematic dive-into-earth transition */
 async function enterCity(blockData, globeCamera, globeControls) {
   if (_cityTransitioning) return;
   _cityTransitioning = true;
@@ -64,30 +72,33 @@ async function enterCity(blockData, globeCamera, globeControls) {
   _savedCamPos    = globeCamera.position.clone();
   _savedCamTarget = globeControls.target.clone();
 
-  // Compute a point on Earth surface to zoom towards
+  // Direction from Earth center towards camera
   const camDir = globeCamera.position.clone().normalize();
-  const surfacePos = camDir.clone().multiplyScalar(1.05); // just above Earth surface
-  const closePos = camDir.clone().multiplyScalar(1.15);
 
-  // Phase 1: Zoom camera into Earth (800ms)
-  transitionText.textContent = `ENTERING LEDGER #${blockData.ledger_index}`;
-  await tweenCamera(globeCamera, globeControls, closePos, surfacePos, 800);
+  // Phase 1: Gentle approach — zoom from current pos to close orbit (1000ms)
+  const approachPos = camDir.clone().multiplyScalar(1.6);
+  const approachLook = camDir.clone().multiplyScalar(0.5);
+  transitionText.textContent = `LEDGER #${blockData.ledger_index}`;
+  await tweenCamera(globeCamera, globeControls, approachPos, approachLook, 1000, "easeInOutCubic");
 
-  // Phase 2: Flash transition overlay
+  // Phase 2: Accelerating dive into surface (700ms) — camera rushes towards earth
+  const surfacePos = camDir.clone().multiplyScalar(1.01);
+  const surfaceLook = new THREE.Vector3(0, 0, 0);
   transitionOverlay.classList.add("active");
-  await new Promise(r => setTimeout(r, 500));
+  await tweenCamera(globeCamera, globeControls, surfacePos, surfaceLook, 700, "easeInCubic");
 
-  // Phase 3: Open city behind overlay
+  // Phase 3: Open city while fully obscured
+  await new Promise(r => setTimeout(r, 300));
   updateCityInfo(blockData);
   cityView.open(blockData);
 
-  // Phase 4: Fade out overlay
+  // Phase 4: Fade out overlay — city's own dive animation takes over
   await new Promise(r => setTimeout(r, 200));
   transitionOverlay.classList.remove("active");
   _cityTransitioning = false;
 }
 
-/** Close city view with a zoom-out-from-earth transition */
+/** Close city view with a dramatic pull-out transition */
 async function exitCity(globeCamera, globeControls) {
   if (_cityTransitioning || !cityView.active) return;
   _cityTransitioning = true;
@@ -95,23 +106,25 @@ async function exitCity(globeCamera, globeControls) {
   // Phase 1: Flash transition overlay
   transitionText.textContent = "RETURNING TO GLOBE";
   transitionOverlay.classList.add("active");
-  await new Promise(r => setTimeout(r, 450));
+  await new Promise(r => setTimeout(r, 400));
 
   // Phase 2: Close city behind overlay
   cityView.close();
 
-  // Phase 3: Restore camera to a pulled-back position
+  // Phase 3: Position camera right at earth's surface
   const restorePos = _savedCamPos || new THREE.Vector3(0, 0, 3);
   const restoreTarget = _savedCamTarget || new THREE.Vector3(0, 0, 0);
-  globeCamera.position.copy(restorePos.clone().normalize().multiplyScalar(1.15));
-  globeControls.target.copy(restoreTarget);
+  const surfaceDir = restorePos.clone().normalize();
+  globeCamera.position.copy(surfaceDir.clone().multiplyScalar(1.01));
+  globeControls.target.set(0, 0, 0);
   globeControls.update();
 
-  await new Promise(r => setTimeout(r, 150));
+  // Fade out overlay
+  await new Promise(r => setTimeout(r, 100));
   transitionOverlay.classList.remove("active");
 
-  // Phase 4: Smoothly pull camera back out (600ms)
-  await tweenCamera(globeCamera, globeControls, restorePos, restoreTarget, 600);
+  // Phase 4: Pull camera out from surface to original pos (1200ms) — decelerating zoom out
+  await tweenCamera(globeCamera, globeControls, restorePos, restoreTarget, 1200, "easeOutCubic");
   _cityTransitioning = false;
 }
 
