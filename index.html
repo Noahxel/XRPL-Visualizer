@@ -1910,6 +1910,393 @@
       }
 
       /* ═══════════════════════════════════════════════════════════
+         INTERACT PANEL — Testnet Blockchain Interaction
+         ═══════════════════════════════════════════════════════════ */
+      #interact-btn {
+        position: fixed;
+        bottom: 24px;
+        right: 340px;
+        z-index: 10;
+        background: linear-gradient(135deg, rgba(255,170,0,0.12), rgba(255,120,0,0.10));
+        border: 1px solid rgba(255,170,0,0.35);
+        color: var(--amber);
+      }
+      #interact-btn:hover {
+        background: linear-gradient(135deg, rgba(255,170,0,0.22), rgba(255,120,0,0.18));
+        border-color: rgba(255,170,0,0.65);
+        box-shadow: 0 0 20px rgba(255,170,0,0.15);
+      }
+      #interact-btn .btn-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: rgba(255,170,0,0.5);
+        transition: background 0.3s;
+      }
+      #interact-btn.connected .btn-dot {
+        background: var(--mint);
+        box-shadow: 0 0 6px rgba(0,255,179,0.5);
+      }
+
+      #interact-panel {
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%) scale(0.96);
+        z-index: 25;
+        background: rgba(0, 5, 18, 0.96);
+        border: 1px solid rgba(255, 170, 0, 0.18);
+        border-radius: 8px;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 11px;
+        padding: 0;
+        width: 640px;
+        max-height: 85vh;
+        overflow: hidden;
+        backdrop-filter: blur(20px);
+        line-height: 1.55;
+        box-shadow: 0 0 40px rgba(255,170,0,0.08), 0 4px 30px rgba(0,0,0,0.6);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease, transform 0.25s ease;
+      }
+
+      #interact-panel.visible {
+        opacity: 1;
+        pointer-events: all;
+        transform: translate(-50%, -50%) scale(1);
+      }
+
+      /* Dual profile container */
+      .interact-dual {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+      }
+      .interact-profile {
+        padding: 10px 14px 14px;
+        overflow-y: auto;
+        max-height: calc(85vh - 100px);
+      }
+      .interact-profile::-webkit-scrollbar { width: 3px; }
+      .interact-profile::-webkit-scrollbar-thumb { background: rgba(255,170,0,0.15); border-radius: 2px; }
+      .interact-profile[data-profile="a"] {
+        border-right: 1px solid rgba(255,170,0,0.1);
+      }
+
+      /* Profile tags */
+      .profile-tag {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 3px 10px;
+        border-radius: 3px;
+        margin-bottom: 8px;
+      }
+      .alice-tag {
+        background: rgba(0,204,255,0.1);
+        border: 1px solid rgba(0,204,255,0.3);
+        color: #00ccff;
+      }
+      .bob-tag {
+        background: rgba(255,0,255,0.1);
+        border: 1px solid rgba(255,0,255,0.3);
+        color: #ff00ff;
+      }
+
+      /* TX log empty state */
+      .tx-log-empty {
+        color: var(--text-dim);
+        font-size: 10px;
+        text-align: center;
+        padding: 12px;
+      }
+
+      .interact-header {
+        padding: 14px 16px 12px;
+        border-bottom: 1px solid rgba(255,170,0,0.12);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .interact-header h3 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--amber);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 0;
+      }
+      .interact-header .close-btn {
+        position: static;
+        color: rgba(255,170,0,0.4);
+        font-size: 16px;
+      }
+      .interact-header .close-btn:hover { color: var(--amber); }
+
+      .interact-status {
+        padding: 8px 16px;
+        font-size: 10px;
+        color: var(--text-dim);
+        border-bottom: 1px solid rgba(255,170,0,0.08);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .interact-status .status-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: var(--red);
+        flex-shrink: 0;
+        transition: background 0.3s;
+      }
+      .interact-status .status-dot.ready {
+        background: var(--mint);
+        box-shadow: 0 0 6px rgba(0,255,179,0.4);
+      }
+      .interact-status-text { flex: 1; }
+
+      .interact-body {
+        padding: 12px 16px;
+        overflow-y: auto;
+        max-height: calc(80vh - 180px);
+      }
+      .interact-body::-webkit-scrollbar { width: 4px; }
+      .interact-body::-webkit-scrollbar-track { background: transparent; }
+      .interact-body::-webkit-scrollbar-thumb {
+        background: rgba(255,170,0,0.2);
+        border-radius: 2px;
+      }
+
+      /* Wallet info */
+      .interact-wallet {
+        background: rgba(255,170,0,0.06);
+        border: 1px solid rgba(255,170,0,0.12);
+        border-radius: 4px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+      .interact-wallet .wallet-label {
+        font-size: 9px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: rgba(255,170,0,0.5);
+        margin-bottom: 4px;
+      }
+      .interact-wallet .wallet-address {
+        font-size: 10px;
+        color: var(--amber);
+        word-break: break-all;
+        line-height: 1.4;
+      }
+      .interact-wallet .wallet-balance {
+        font-size: 13px;
+        color: var(--mint);
+        font-weight: 700;
+        margin-top: 6px;
+      }
+
+      /* Init button */
+      .interact-init-btn {
+        width: 100%;
+        background: linear-gradient(135deg, rgba(255,170,0,0.15), rgba(255,120,0,0.12));
+        border: 1px solid rgba(255,170,0,0.35);
+        color: var(--amber);
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 4px;
+        height: 40px;
+        transition: all 0.2s;
+        margin-bottom: 12px;
+      }
+      .interact-init-btn:hover {
+        background: linear-gradient(135deg, rgba(255,170,0,0.25), rgba(255,120,0,0.2));
+        border-color: rgba(255,170,0,0.6);
+        box-shadow: 0 0 20px rgba(255,170,0,0.15);
+      }
+      .interact-init-btn:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      /* Sections */
+      .interact-section {
+        margin-bottom: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255,170,0,0.08);
+      }
+      .interact-section:last-child { border-bottom: none; margin-bottom: 0; }
+      .interact-section-title {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(255,170,0,0.5);
+        margin-bottom: 8px;
+        font-weight: 700;
+      }
+
+      /* Form rows */
+      .interact-row {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 6px;
+        align-items: stretch;
+      }
+      .interact-row input,
+      .interact-row select {
+        flex: 1;
+        min-width: 0;
+        background: rgba(0,5,18,0.6);
+        border: 1px solid rgba(255,170,0,0.15);
+        border-radius: 3px;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 10px;
+        padding: 6px 8px;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .interact-row input:focus,
+      .interact-row select:focus {
+        border-color: rgba(255,170,0,0.45);
+      }
+      .interact-row input::placeholder { color: var(--text-dim); }
+      .interact-row select { cursor: pointer; }
+      .interact-row select option {
+        background: #001020;
+        color: var(--text);
+      }
+
+      .interact-send-btn {
+        flex-shrink: 0;
+        background: rgba(255,170,0,0.1);
+        border: 1px solid rgba(255,170,0,0.25);
+        color: var(--amber);
+        font-family: var(--font);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 3px;
+        padding: 0 12px;
+        white-space: nowrap;
+        transition: all 0.2s;
+      }
+      .interact-send-btn:hover {
+        background: rgba(255,170,0,0.2);
+        border-color: rgba(255,170,0,0.5);
+      }
+      .interact-send-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* Transaction history in panel */
+      .interact-tx-log {
+        max-height: 180px;
+        overflow-y: auto;
+      }
+      .interact-tx-log::-webkit-scrollbar { width: 3px; }
+      .interact-tx-log::-webkit-scrollbar-thumb {
+        background: rgba(255,170,0,0.15);
+        border-radius: 2px;
+      }
+      .interact-tx-entry {
+        padding: 6px 8px;
+        margin-bottom: 4px;
+        background: rgba(255,170,0,0.04);
+        border-left: 2px solid rgba(255,170,0,0.25);
+        border-radius: 0 3px 3px 0;
+        font-size: 10px;
+        transition: border-color 0.3s;
+      }
+      .interact-tx-entry.validated {
+        border-left-color: var(--mint);
+        background: rgba(0,255,179,0.04);
+      }
+      .interact-tx-entry.failed {
+        border-left-color: var(--red);
+        background: rgba(255,68,100,0.04);
+      }
+      .interact-tx-entry .tx-entry-type {
+        color: var(--amber);
+        font-weight: 700;
+        font-size: 9px;
+        letter-spacing: 0.5px;
+      }
+      .interact-tx-entry.validated .tx-entry-type { color: var(--mint); }
+      .interact-tx-entry.failed .tx-entry-type { color: var(--red); }
+      .interact-tx-entry .tx-entry-status {
+        float: right;
+        font-size: 9px;
+        color: var(--text-dim);
+      }
+      .interact-tx-entry .tx-entry-label {
+        color: var(--text-dim);
+        font-size: 9px;
+        margin-top: 2px;
+      }
+      .interact-tx-entry .tx-entry-hash {
+        font-size: 9px;
+        color: rgba(255,170,0,0.4);
+        margin-top: 2px;
+      }
+
+      /* Quick actions grid */
+      .interact-quick-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .interact-quick-btn {
+        background: rgba(0,5,18,0.5);
+        border: 1px solid rgba(255,170,0,0.12);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 9px;
+        cursor: pointer;
+        border-radius: 3px;
+        padding: 8px 6px;
+        text-align: center;
+        transition: all 0.2s;
+        line-height: 1.3;
+      }
+      .interact-quick-btn:hover {
+        border-color: rgba(255,170,0,0.35);
+        background: rgba(255,170,0,0.08);
+        color: var(--amber);
+      }
+      .interact-quick-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+      .interact-quick-btn .quick-icon {
+        display: block;
+        font-size: 16px;
+        margin-bottom: 3px;
+      }
+
+      /* Warning label for testnet */
+      .interact-testnet-badge {
+        display: inline-block;
+        font-size: 9px;
+        letter-spacing: 1px;
+        padding: 2px 8px;
+        border-radius: 2px;
+        background: rgba(255,170,0,0.1);
+        border: 1px solid rgba(255,170,0,0.25);
+        color: var(--amber);
+        text-transform: uppercase;
+      }
+
+      /* ═══════════════════════════════════════════════════════════
          RESPONSIVE — Tablet (≤ 768px)
          ═══════════════════════════════════════════════════════════ */
       @media (max-width: 768px) {
@@ -1930,6 +2317,7 @@
         #filter-tags { top: 110px; max-width: 200px; }
 
         /* Bottom buttons — right-aligned */
+        #interact-btn { right: auto; left: 24px; bottom: 24px; }
         #filter-btn { right: 130px; left: auto; transform: none; bottom: 24px; }
         #history-btn { right: 68px; left: auto; transform: none; bottom: 24px; }
         #pause-btn { right: 24px; left: auto; transform: none; bottom: 24px; }
@@ -1942,6 +2330,7 @@
         #tx-panel { max-width: 250px; }
         #filter-panel { width: 260px; right: 24px; left: auto; transform: none; bottom: 72px; }
         #filter-panel.visible { transform: none; }
+        #interact-panel { width: 95vw; max-width: 640px; }
         #history-modal { width: min(600px, 95vw); }
 
         /* City View — top bar wraps search to own line */
@@ -2041,6 +2430,12 @@
           font-size: 9px; padding: 0 10px; height: 28px; letter-spacing: 1px;
         }
         #demo-btn:hover { transform: none; }
+        #interact-btn {
+          left: auto; right: auto; transform: none;
+          left: 50%; transform: translateX(-50%);
+          bottom: 42px;
+          font-size: 9px; height: 28px; padding: 0 10px; letter-spacing: 1px;
+        }
         #lock-btn {
           bottom: 78px;
           font-size: 9px; height: 28px; padding: 0 10px;
@@ -2048,6 +2443,16 @@
 
         /* ── Globe View — panels ── */
         .side-panel { max-width: 94vw; font-size: 11px; padding: 10px 10px; }
+        #interact-panel {
+          left: 2vw; right: 2vw; width: auto;
+          top: auto; bottom: 44px;
+          transform: translate(0, 8px);
+          max-height: 60vh;
+        }
+        #interact-panel.visible { transform: translate(0, 0); }
+        .interact-dual { grid-template-columns: 1fr; }
+        .interact-profile[data-profile="a"] { border-right: none; border-bottom: 1px solid rgba(255,170,0,0.1); }
+        .interact-profile { max-height: none; }
         #block-panel {
           left: 3vw; right: 3vw; max-width: none;
           top: auto; bottom: 44px;
@@ -2285,6 +2690,109 @@
     <button id="history-btn" class="ui-btn globe-ui-hidden">History</button>
     <button id="filter-btn" class="ui-btn globe-ui-hidden">⚙ Filters</button>
     <button id="demo-btn" class="globe-ui-hidden" title="Interactive guided tour">▶ Demo</button>
+    <button id="interact-btn" class="ui-btn globe-ui-hidden" title="Interact with XRPL Testnet"><span class="btn-dot"></span> Interact</button>
+
+    <!-- ═══ INTERACT PANEL — Dual Profiles ═══ -->
+    <div id="interact-panel">
+      <div class="interact-header">
+        <h3>⚡ XRPL Interact</h3>
+        <span class="interact-testnet-badge">Testnet</span>
+        <button class="close-btn" id="interact-panel-close">✕</button>
+      </div>
+
+      <!-- Pre-connect: single connect button for both -->
+      <div id="interact-pre-connect" style="padding:12px 16px;">
+        <p style="font-size:10px;color:var(--text-dim);margin-bottom:10px;line-height:1.6;">
+          Connect to create <strong style="color:#00ccff">Alice</strong> &amp;
+          <strong style="color:#ff00ff">Bob</strong> wallets on the XRPL
+          <strong style="color:var(--amber)">Testnet</strong>.
+          Both are funded via faucet. Their transactions appear as
+          <strong style="color:#ff00ff">highlighted lasers</strong>.
+        </p>
+        <button class="interact-init-btn" id="interact-connect-btn">⚡ Connect &amp; Create Both Wallets</button>
+      </div>
+
+      <!-- Post-connect: two profiles side by side -->
+      <div id="interact-connected" style="display:none;">
+        <div class="interact-dual">
+          <!-- ── PROFILE A (Alice) ── -->
+          <div class="interact-profile" data-profile="a">
+            <div class="profile-tag alice-tag">Alice</div>
+            <div class="interact-status">
+              <span class="status-dot" id="status-dot-a"></span>
+              <span class="interact-status-text" id="status-text-a">—</span>
+            </div>
+            <div class="interact-wallet">
+              <div class="wallet-address" id="address-a">—</div>
+              <div class="wallet-balance" id="balance-a">— XRP</div>
+            </div>
+            <!-- Send to Bob (pre-filled) -->
+            <div class="interact-section">
+              <div class="interact-section-title">Send to Bob</div>
+              <div class="interact-row">
+                <input type="number" id="pay-amount-a" placeholder="Amount (XRP)" step="0.01" min="0.000001" value="10">
+                <button class="interact-send-btn" id="pay-send-a">Send</button>
+              </div>
+            </div>
+            <!-- Quick Actions -->
+            <div class="interact-section">
+              <div class="interact-section-title">Quick Actions</div>
+              <div class="interact-quick-grid">
+                <button class="interact-quick-btn" id="iq-self-a" title="Self-payment">🔄 Self</button>
+                <button class="interact-quick-btn" id="iq-acct-a" title="AccountSet">⚙️ AcctSet</button>
+                <button class="interact-quick-btn" id="iq-escrow-a" title="Escrow to Bob">🔒 Escrow</button>
+                <button class="interact-quick-btn" id="iq-trust-a" title="TrustSet">🤝 Trust</button>
+              </div>
+            </div>
+            <!-- TX Log -->
+            <div class="interact-section" style="border-bottom:none;">
+              <div class="interact-section-title">Transactions</div>
+              <div class="interact-tx-log" id="tx-log-a">
+                <div class="tx-log-empty">No transactions yet</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ── PROFILE B (Bob) ── -->
+          <div class="interact-profile" data-profile="b">
+            <div class="profile-tag bob-tag">Bob</div>
+            <div class="interact-status">
+              <span class="status-dot" id="status-dot-b"></span>
+              <span class="interact-status-text" id="status-text-b">—</span>
+            </div>
+            <div class="interact-wallet">
+              <div class="wallet-address" id="address-b">—</div>
+              <div class="wallet-balance" id="balance-b">— XRP</div>
+            </div>
+            <!-- Send to Alice (pre-filled) -->
+            <div class="interact-section">
+              <div class="interact-section-title">Send to Alice</div>
+              <div class="interact-row">
+                <input type="number" id="pay-amount-b" placeholder="Amount (XRP)" step="0.01" min="0.000001" value="10">
+                <button class="interact-send-btn" id="pay-send-b">Send</button>
+              </div>
+            </div>
+            <!-- Quick Actions -->
+            <div class="interact-section">
+              <div class="interact-section-title">Quick Actions</div>
+              <div class="interact-quick-grid">
+                <button class="interact-quick-btn" id="iq-self-b" title="Self-payment">🔄 Self</button>
+                <button class="interact-quick-btn" id="iq-acct-b" title="AccountSet">⚙️ AcctSet</button>
+                <button class="interact-quick-btn" id="iq-escrow-b" title="Escrow to Alice">🔒 Escrow</button>
+                <button class="interact-quick-btn" id="iq-trust-b" title="TrustSet">🤝 Trust</button>
+              </div>
+            </div>
+            <!-- TX Log -->
+            <div class="interact-section" style="border-bottom:none;">
+              <div class="interact-section-title">Transactions</div>
+              <div class="interact-tx-log" id="tx-log-b">
+                <div class="tx-log-empty">No transactions yet</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Planet-view info bubble (shared tooltip for globe UI ⓘ icons) -->
     <div id="planet-info-bubble"></div>

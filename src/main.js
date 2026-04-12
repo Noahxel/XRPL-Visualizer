@@ -3,6 +3,7 @@ import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
+import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
 
@@ -977,7 +978,8 @@ xrplClient.on("transaction", (tx) => {
   if (!passesTxFilter(tx)) return;
   const inner = tx.tx_json || tx.transaction || tx;
   const txType = inner.TransactionType || "Payment";
-  txLasers.fire(blockchainRing.headWorldPos, txType, tx);
+  const isOwn = interact.isOwnTx(tx);
+  txLasers.fire(blockchainRing.headWorldPos, txType, tx, isOwn);
   ledgerBlocks.addTransaction(tx);
   notifyQuestEvent("transaction", tx);
 });
@@ -1105,3 +1107,108 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 
 // ========= QUEST SYSTEM =========
 initQuestSystem();
+
+// ========= INTERACT PANEL (Dual Profiles) =========
+const interact = new XRPLInteract();
+
+const interactBtn   = document.getElementById("interact-btn");
+const interactPanel = document.getElementById("interact-panel");
+const interactClose = document.getElementById("interact-panel-close");
+const interactConn  = document.getElementById("interact-connect-btn");
+const preConnect    = document.getElementById("interact-pre-connect");
+const postConnect   = document.getElementById("interact-connected");
+
+let _interactOpen = false;
+function toggleInteractPanel(force) {
+  _interactOpen = force !== undefined ? force : !_interactOpen;
+  interactPanel.classList.toggle("visible", _interactOpen);
+}
+interactBtn.addEventListener("click", () => toggleInteractPanel());
+interactClose.addEventListener("click", () => toggleInteractPanel(false));
+
+// ── Wire each profile (Alice=a, Bob=b) ──
+function wireProfile(profile, suffix) {
+  const statusDot = document.getElementById(`status-dot-${suffix}`);
+  const statusTxt = document.getElementById(`status-text-${suffix}`);
+  const addressEl = document.getElementById(`address-${suffix}`);
+  const balanceEl = document.getElementById(`balance-${suffix}`);
+  const txLogEl   = document.getElementById(`tx-log-${suffix}`);
+
+  profile.on("status", (msg) => {
+    statusTxt.textContent = msg;
+    if (msg.includes("Ready") || msg.includes("Validated")) {
+      statusDot.classList.add("ready");
+    }
+  });
+
+  profile.on("wallet-ready", ({ address, balance }) => {
+    addressEl.textContent = address;
+    balanceEl.textContent = `${balance} XRP`;
+  });
+
+  profile.on("balance", (bal) => {
+    balanceEl.textContent = `${bal} XRP`;
+  });
+
+  profile.on("tx-update", (entry) => {
+    // Clear placeholder
+    const empty = txLogEl.querySelector(".tx-log-empty");
+    if (empty) empty.remove();
+    const existingId = `tx-${suffix}-${entry.time}`;
+    const existing = document.getElementById(existingId);
+    if (existing) existing.remove();
+
+    const el = document.createElement("div");
+    el.id = existingId;
+    el.className = `interact-tx-entry ${entry.status === "validated" ? "validated" : entry.status.startsWith("failed") || entry.status.startsWith("error") ? "failed" : ""}`;
+    el.innerHTML = `
+      <span class="tx-entry-type">${entry.type}</span>
+      <span class="tx-entry-status">${entry.status}</span>
+      <div class="tx-entry-label">${entry.label}</div>
+      ${entry.hash ? `<div class="tx-entry-hash" title="${entry.hash}">${entry.hash.slice(0, 12)}...</div>` : ""}
+    `;
+    txLogEl.prepend(el);
+  });
+
+  // Send to other profile (pre-filled destination)
+  document.getElementById(`pay-send-${suffix}`).addEventListener("click", async () => {
+    const amount = document.getElementById(`pay-amount-${suffix}`).value.trim();
+    if (!amount) return;
+    const other = interact.otherProfile(profile);
+    try { await interact.sendPayment(profile, other.address, amount); } catch {}
+  });
+
+  // Quick actions
+  document.getElementById(`iq-self-${suffix}`).addEventListener("click", async () => {
+    try { await interact.selfPayment(profile, "1"); } catch {}
+  });
+  document.getElementById(`iq-acct-${suffix}`).addEventListener("click", async () => {
+    try { await interact.setAccountFlag(profile, 8); } catch {}
+  });
+  document.getElementById(`iq-escrow-${suffix}`).addEventListener("click", async () => {
+    const other = interact.otherProfile(profile);
+    try { await interact.createEscrow(profile, other.address, "5", 60); } catch {}
+  });
+  document.getElementById(`iq-trust-${suffix}`).addEventListener("click", async () => {
+    const other = interact.otherProfile(profile);
+    try { await interact.setTrustLine(profile, "USD", other.address, "1000000"); } catch {}
+  });
+}
+
+wireProfile(interact.profileA, "a");
+wireProfile(interact.profileB, "b");
+
+// Connect both wallets
+interactConn.addEventListener("click", async () => {
+  interactConn.disabled = true;
+  interactConn.textContent = "Connecting...";
+  try {
+    await interact.init();
+    preConnect.style.display = "none";
+    postConnect.style.display = "block";
+    interactBtn.classList.add("connected");
+  } catch {
+    interactConn.disabled = false;
+    interactConn.textContent = "⚡ Retry Connection";
+  }
+});
