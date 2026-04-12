@@ -712,8 +712,8 @@
         z-index: 29;
         pointer-events: none;
         opacity: 0;
-        background: radial-gradient(ellipse at center, rgba(0,20,40,0.0) 0%, rgba(0,5,18,1) 70%);
-        transition: opacity 0.6s ease;
+        background: radial-gradient(ellipse at center, rgba(0,12,30,0.85) 0%, rgba(0,2,8,1) 70%);
+        transition: opacity 0.5s ease;
       }
       #city-transition.active {
         opacity: 1;
@@ -723,16 +723,34 @@
         top: 50%; left: 50%;
         transform: translate(-50%, -50%);
         font-family: var(--font);
-        font-size: 14px;
-        letter-spacing: 4px;
+        font-size: 15px;
+        letter-spacing: 6px;
         text-transform: uppercase;
         color: var(--cyan);
-        text-shadow: 0 0 20px rgba(0,229,255,0.5);
+        text-shadow: 0 0 30px rgba(0,229,255,0.6), 0 0 60px rgba(0,229,255,0.2);
         opacity: 0;
-        transition: opacity 0.4s ease 0.2s;
+        transition: opacity 0.3s ease 0.15s;
       }
       #city-transition.active .transition-text {
         opacity: 1;
+      }
+      #city-transition .transition-ring {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 120px; height: 120px;
+        transform: translate(-50%, -50%);
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: 50%;
+        opacity: 0;
+        transition: opacity 0.3s ease 0.1s;
+      }
+      #city-transition.active .transition-ring {
+        opacity: 1;
+        animation: transitionRingSpin 2s linear infinite;
+      }
+      @keyframes transitionRingSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg) scale(0.8); border-color: rgba(0,229,255,0.2); }
+        to   { transform: translate(-50%, -50%) rotate(360deg) scale(1.2); border-color: rgba(0,229,255,0); }
       }
       #city-transition .transition-scanline {
         position: absolute;
@@ -740,9 +758,9 @@
         background: repeating-linear-gradient(
           0deg,
           transparent 0px,
-          transparent 3px,
-          rgba(0,229,255,0.015) 3px,
-          rgba(0,229,255,0.015) 4px
+          transparent 2px,
+          rgba(0,229,255,0.02) 2px,
+          rgba(0,229,255,0.02) 3px
         );
         pointer-events: none;
       }
@@ -768,12 +786,13 @@
       /* ── Top bar ──────────────────────────────────────────────── */
       #city-top-bar {
         position: fixed;
-        top: 14px; left: 14px; right: 14px;
+        top: 14px; left: 14px; right: 358px;
         z-index: 32;
         pointer-events: none;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
+        flex-wrap: wrap;
       }
 
       #city-back-btn {
@@ -854,6 +873,8 @@
         align-items: center;
         gap: 6px;
         margin-left: auto;
+        flex-shrink: 1;
+        min-width: 0;
       }
       #city-search-input {
         background: rgba(0, 229, 255, 0.04);
@@ -863,14 +884,15 @@
         font-family: var(--font);
         font-size: 11px;
         padding: 7px 10px;
-        width: 200px;
+        width: 170px;
+        min-width: 100px;
         outline: none;
         transition: border-color 0.15s, width 0.25s;
       }
       #city-search-input::placeholder { color: var(--text-dim); }
       #city-search-input:focus {
         border-color: rgba(0, 229, 255, 0.45);
-        width: 260px;
+        width: 220px;
       }
       #city-search-go {
         pointer-events: all;
@@ -1063,7 +1085,11 @@
       #city-stats-section   { flex: 1 1 0; }
       #city-filter-section  { flex: 1 1 0; }
 
-      .city-panel.minimized { flex: 0 0 auto; }
+      .city-panel.minimized {
+        flex: 0 0 auto;
+        border-color: rgba(0,229,255,0.06);
+        opacity: 0.7;
+      }
 
       .city-panel-header {
         display: flex;
@@ -1075,7 +1101,10 @@
         border-bottom: 1px solid rgba(0,229,255,0.08);
         flex-shrink: 0;
       }
-      .city-panel.minimized .city-panel-header { border-bottom: none; }
+      .city-panel.minimized .city-panel-header {
+        border-bottom: none;
+        padding: 6px 14px;
+      }
       .city-panel-title {
         font-family: var(--font);
         font-size: 10px;
@@ -1102,6 +1131,8 @@
         line-height: 1.55;
       }
       .city-panel.minimized .city-panel-body { display: none; }
+      .city-panel.minimized .city-panel-title { font-size: 9px; opacity: 0.6; }
+      .city-panel.minimized .city-panel-toggle { font-size: 13px; }
 
       .city-panel-body::-webkit-scrollbar { width: 4px; }
       .city-panel-body::-webkit-scrollbar-track { background: transparent; }
@@ -1748,6 +1779,7 @@
     <!-- City Transition Overlay -->
     <div id="city-transition">
       <div class="transition-scanline"></div>
+      <div class="transition-ring"></div>
       <div class="transition-text">ENTERING LEDGER</div>
     </div>
 
