@@ -149,18 +149,30 @@ export function createScene() {
   const mouse = new THREE.Vector2();
   let onBlockClick = null; // callback set from outside
   let onLaserClick = null; // callback set from outside
+  let onLaserHover = null; // callback for hover over lasers
+
+  renderer.domElement.addEventListener("mousemove", (event) => {
+    mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+    mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+    raycaster.setFromCamera(mouse, camera);
+    const hit = txLasers.getClickedLaser(raycaster);
+    if (onLaserHover) {
+      if (hit) {
+        // Project 3D position to screen coords
+        const projected = hit.position.clone().project(camera);
+        const screenX = (projected.x * 0.5 + 0.5) * window.innerWidth;
+        const screenY = (-projected.y * 0.5 + 0.5) * window.innerHeight;
+        onLaserHover(hit.txRaw, screenX, screenY);
+      } else {
+        onLaserHover(null);
+      }
+    }
+  });
 
   renderer.domElement.addEventListener("click", (event) => {
     mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
     mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
     raycaster.setFromCamera(mouse, camera);
-
-    // Check lasers first (only meaningful when paused)
-    const txData = txLasers.getClickedLaser(raycaster);
-    if (txData && onLaserClick) {
-      onLaserClick(txData);
-      return;
-    }
 
     const blockData = ledgerBlocks.getClickedBlock(raycaster);
     if (blockData && onBlockClick) {
@@ -303,6 +315,9 @@ export function createScene() {
     },
     setOnLaserClick: (cb) => {
       onLaserClick = cb;
+    },
+    setOnLaserHover: (cb) => {
+      onLaserHover = cb;
     },
   };
 }

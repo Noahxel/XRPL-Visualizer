@@ -10,8 +10,8 @@ _css.textContent = `
 #quest-btn {
   position: fixed;
   bottom: 24px;
-  left: 140px;
-  z-index: 10;
+  left: 24px;
+  z-index: 40;
   background: linear-gradient(135deg, rgba(255,170,0,0.12), rgba(255,215,0,0.10));
   border: 1px solid rgba(255,170,0,0.35);
   color: #FFD700;
@@ -66,7 +66,7 @@ _css.textContent = `
   font-family: var(--font);
   font-size: 12px;
   padding: 0;
-  z-index: 20;
+  z-index: 41;
   width: 400px;
   max-height: 75vh;
   overflow-y: auto;
@@ -378,123 +378,95 @@ _css.textContent = `
 /* ─── Level Up Overlay ─────────────────────────────────────────────── */
 #quest-levelup {
   position: fixed;
-  inset: 0;
+  bottom: 80px;
+  right: 24px;
   z-index: 300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  width: 320px;
   pointer-events: none;
-  animation: levelupFade 4s ease forwards;
+  animation: levelupFade 2.8s ease forwards;
 }
 @keyframes levelupFade {
-  0% { opacity: 0; }
-  4% { opacity: 1; }
-  75% { opacity: 1; }
-  100% { opacity: 0; }
+  0% { opacity: 0; transform: translateY(20px) scale(0.9); }
+  6% { opacity: 1; transform: translateY(0) scale(1); }
+  75% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.95); }
 }
 #quest-levelup canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.lu-scrim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.7) 100%);
-  animation: luScrimIn 0.5s ease forwards;
-}
-@keyframes luScrimIn {
-  from { opacity: 0; }
-  to   { opacity: 1; }
-}
-.lu-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  font-family: var(--font);
-}
-.lu-flash {
-  position: fixed;
-  inset: 0;
-  background: radial-gradient(circle, rgba(255,215,0,0.4) 0%, transparent 70%);
-  animation: luFlash 1.2s ease-out forwards;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
   pointer-events: none;
 }
-@keyframes luFlash {
-  0% { opacity: 0; transform: scale(0); }
-  15% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(2.5); }
+.lu-card {
+  position: relative;
+  z-index: 1;
+  background: rgba(0,5,18,0.95);
+  border: 1px solid rgba(255,215,0,0.4);
+  border-radius: 6px;
+  padding: 16px 20px;
+  backdrop-filter: blur(20px);
+  box-shadow: 0 0 30px rgba(255,215,0,0.15), 0 4px 20px rgba(0,0,0,0.4);
+  font-family: var(--font);
+  text-align: center;
 }
-.lu-ring {
-  position: absolute;
-  top: 50%; left: 50%;
-  width: 200px; height: 200px;
-  transform: translate(-50%, -50%);
-  border: 2px solid rgba(255,215,0,0.3);
-  border-radius: 50%;
-  animation: luRing 2s ease-out forwards;
+.lu-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
 }
-@keyframes luRing {
-  0% { width: 0; height: 0; opacity: 1; border-width: 4px; }
-  100% { width: 400px; height: 400px; opacity: 0; border-width: 1px; }
-}
-.lu-ring2 {
-  position: absolute;
-  top: 50%; left: 50%;
-  width: 200px; height: 200px;
-  transform: translate(-50%, -50%);
-  border: 1px solid rgba(0,229,255,0.2);
-  border-radius: 50%;
-  animation: luRing 2.5s ease-out 0.3s forwards;
-  opacity: 0;
-}
-@keyframes luRing2Start { to { opacity: 1; } }
 .lu-level {
-  font-size: 72px;
+  font-size: 32px;
   font-weight: 700;
   color: #FFD700;
-  text-shadow: 0 0 40px rgba(255,215,0,0.6), 0 0 80px rgba(255,215,0,0.25);
-  animation: luLevel 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
-  opacity: 0;
+  text-shadow: 0 0 20px rgba(255,215,0,0.5);
   line-height: 1;
+  animation: luLevelPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  opacity: 0;
 }
-@keyframes luLevel {
-  0% { transform: scale(0.2); opacity: 0; }
-  50% { transform: scale(1.15); opacity: 1; }
+@keyframes luLevelPop {
+  0% { transform: scale(0.3); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
 }
+.lu-card-info {
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+}
 .lu-label {
-  font-size: 12px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 8px;
+  letter-spacing: 4px;
   text-transform: uppercase;
   color: #FFD700;
   opacity: 0;
-  animation: luTextIn 0.6s ease 0.4s forwards;
+  animation: luTextIn 0.4s ease 0.2s forwards;
 }
 @keyframes luTextIn {
-  from { transform: translateY(8px); opacity: 0; }
+  from { transform: translateY(4px); opacity: 0; }
   to   { transform: translateY(0); opacity: 1; }
 }
 .lu-title {
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--cyan);
-  letter-spacing: 2px;
-  margin-top: 14px;
+  letter-spacing: 1px;
+  margin-top: 2px;
   opacity: 0;
-  animation: luTextIn 0.6s ease 0.8s forwards;
-  text-shadow: 0 0 14px rgba(0,229,255,0.3);
+  animation: luTextIn 0.4s ease 0.35s forwards;
+  text-shadow: 0 0 10px rgba(0,229,255,0.25);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .lu-reward {
-  font-size: 12px;
-  color: rgba(180,212,228,0.6);
-  max-width: 380px;
-  margin: 10px auto 0;
-  line-height: 1.65;
+  font-size: 11px;
+  color: rgba(180,212,228,0.55);
+  line-height: 1.55;
+  margin-top: 6px;
   opacity: 0;
-  animation: luTextIn 0.6s ease 1.1s forwards;
+  animation: luTextIn 0.4s ease 0.5s forwards;
 }
 
 /* ─── Quest Toast (for action quest completion) ────────────────────── */
@@ -553,21 +525,23 @@ const QUESTS = [
   {
     title: "Live Wire",
     phase: 0,
-    type: "action",
-    event: "transaction",
-    desc: "Every few seconds, real transactions are broadcast across the XRP Ledger. Each one fires as a colorful laser from Earth's surface to the blockchain ring. <strong>Different colors = different transaction types.</strong>",
-    objective: "Wait for a live transaction to appear on the globe.",
-    hint: "Just watch! Transactions arrive automatically from the XRPL mainnet WebSocket. Colored streaks will shoot from the surface.",
-    reward: "You've witnessed real blockchain activity! Every streak is someone sending value.",
+    type: "quiz",
+    desc: "Every few seconds, real transactions are broadcast across the XRP Ledger. Each one fires as a colorful <strong>laser arc</strong> from Earth's surface to the blockchain ring. Different colors represent different transaction types — Payments, DEX trades, NFT mints, and more.",
+    question: "What do the colored laser arcs shooting from the globe represent?",
+    options: ["Weather patterns", "Real XRP Ledger transactions", "Random visual effects", "Network latency pings"],
+    answer: 1,
+    hint: "Watch the globe — those streaks of light are not decorative. Each one corresponds to something happening on the real XRPL.",
+    reward: "Every laser is a real transaction! You're watching live blockchain activity.",
   },
   {
     title: "Heartbeat",
     phase: 0,
-    type: "action",
-    event: "ledger",
-    desc: "The XRPL closes a new <strong>ledger</strong> every 3–5 seconds. When it does, the blockchain ring's head advances and all pending transactions are sealed into a block. This is the blockchain's heartbeat.",
-    objective: "Wait for a new ledger to close.",
-    hint: "Watch the 'LEDGER #' counter in the top-right. When it updates, a new ledger has closed.",
+    type: "quiz",
+    desc: "The XRPL closes a new <strong>ledger</strong> every 3–5 seconds. When it does, the blockchain ring's head advances and all pending transactions are sealed into a block. Watch the <strong>LEDGER #</strong> counter in the top-right — it ticks up with every new ledger.",
+    question: "What happens when the XRPL closes a new ledger?",
+    options: ["Old transactions are deleted", "Pending transactions are sealed into a new block", "The network restarts", "Validators are rewarded with XRP"],
+    answer: 1,
+    hint: "Think about what a 'ledger close' means — it's the moment pending transactions become permanent.",
     reward: "The heartbeat of the blockchain — every 3-5 seconds, like clockwork.",
   },
   {
@@ -589,6 +563,18 @@ const QUESTS = [
     objective: "Enter City View from any block's detail panel.",
     hint: "Click a block on the ring, then click the '🏙 ENTER CITY VIEW' button in the panel that appears.",
     reward: "Welcome to the city! Each building is a transaction, height = value.",
+  },
+
+  {
+    title: "Transaction Rainbow",
+    phase: 0,
+    type: "quiz",
+    desc: "Each laser arc on the globe has a different <strong>color</strong> based on its transaction type. Payments glow green, OfferCreate (DEX trades) are orange, TrustSet is purple, and more. The colors help you instantly identify network activity patterns.",
+    question: "Why do the laser arcs on the globe have different colors?",
+    options: ["Random visual decoration", "Each color represents a different transaction type", "Colors indicate transaction value", "They change based on network congestion"],
+    answer: 1,
+    hint: "Open the filter panel — each transaction type has its own color.",
+    reward: "Color-coded transactions! Green for Payments, orange for DEX trades, purple for TrustSet.",
   },
 
   /* ── Phase 2: Navigation (5-9) ─────────────────────────────── */
@@ -642,6 +628,29 @@ const QUESTS = [
     objective: "Pause the visualization.",
     hint: "Press Spacebar or click the ⏸ button at the bottom-right.",
     reward: "Time frozen! Perfect for analysis and screenshots.",
+  },
+
+  {
+    title: "Account Reserves",
+    phase: 1,
+    type: "quiz",
+    desc: "To prevent spam, every XRPL account must maintain a <strong>base reserve</strong> of XRP. Additionally, each object owned by the account (trust lines, offers, escrows) adds an <strong>owner reserve</strong>. This makes flooding the ledger with empty accounts economically impractical.",
+    question: "Why does XRPL require accounts to hold a minimum amount of XRP?",
+    options: ["To generate interest for the network", "To prevent spam and resource abuse", "To fund validator rewards", "It's a temporary policy that will be removed"],
+    answer: 1,
+    hint: "Think about prevention — what would happen if creating accounts was completely free?",
+    reward: "Reserves prevent spam! Currently 10 XRP base + 2 XRP per owned object.",
+  },
+  {
+    title: "Validators Unite",
+    phase: 1,
+    type: "quiz",
+    desc: "XRPL validators participate in consensus but <strong>earn no direct rewards</strong>. Unlike miners or stakers, they run for the health of the network. Anyone can run a validator — universities, exchanges, and individuals all contribute.",
+    question: "How are XRPL validators compensated for their work?",
+    options: ["They earn transaction fees", "They receive newly minted XRP", "They are not directly compensated", "They earn governance tokens"],
+    answer: 2,
+    hint: "XRPL validators are altruistic participants — they gain reliability and influence, not money.",
+    reward: "Validators run for free! They gain trust and network influence, not financial rewards.",
   },
 
   /* ── Phase 3: Speed & Efficiency (10-14) ────────────────────── */
@@ -812,6 +821,29 @@ const QUESTS = [
     reward: "XRPL's DEX enables trustless cross-currency payments in seconds!",
   },
 
+  {
+    title: "Bridge Currency",
+    phase: 4,
+    type: "quiz",
+    desc: "XRP serves as a <strong>bridge currency</strong> on the DEX. When no direct market exists between two tokens (e.g., USD → EUR), the DEX can auto-route through XRP: USD → XRP → EUR. This creates instant liquidity for every possible token pair.",
+    question: "How does XRP act as a bridge currency on the built-in DEX?",
+    options: ["It replaces both currencies in the trade", "It auto-routes trades through XRP when no direct pair exists", "It provides insurance for failed trades", "It locks both currencies in escrow first"],
+    answer: 1,
+    hint: "Think of XRP as the universal connector — any currency can reach any other through it.",
+    reward: "XRP bridges ANY currency pair! USD→XRP→EUR in seconds, no intermediary.",
+  },
+  {
+    title: "Ledger Objects",
+    phase: 4,
+    type: "quiz",
+    desc: "The XRPL state tree stores various <strong>ledger objects</strong>: AccountRoot (accounts), RippleState (trust lines), Offer (DEX orders), Escrow, PayChannel, NFTokenPage, and more. Each object occupies space and requires an owner reserve.",
+    question: "What is stored in the XRPL's state tree alongside account balances?",
+    options: ["Only XRP balances", "Smart contract bytecode", "Trust lines, DEX offers, escrows, NFTs, and more", "Transaction history only"],
+    answer: 2,
+    hint: "The state tree holds everything that currently exists on the ledger, not just balances.",
+    reward: "The state tree holds ALL ledger objects — accounts, trust lines, offers, escrows, NFTs!",
+  },
+
   /* ── Phase 6: Mastery (25-29) ───────────────────────────────── */
   {
     title: "Escrow Expert",
@@ -861,7 +893,7 @@ const QUESTS = [
     title: "XRPL Master",
     phase: 5,
     type: "quiz",
-    desc: "You've journeyed through 29 quests. You've explored the globe, dove into cities, learned about consensus, fees, energy efficiency, DEX trading, escrows, NFTs, and governance. <strong>One final question stands between you and mastery.</strong>",
+    desc: "You've journeyed through 34 quests. You've explored the globe, dove into cities, learned about consensus, fees, energy efficiency, DEX trading, escrows, NFTs, and governance. <strong>One final question stands between you and mastery.</strong>",
     question: "Which of these statements about XRPL is TRUE?",
     options: [
       "XRP is mined using proof-of-work",
@@ -1100,7 +1132,7 @@ function completeCurrentQuest() {
     _completing = false;
     save();
     render();
-  }, 4200);
+  }, 2800);
 }
 
 /* ── Toast ─────────────────────────────────────────────────────────── */
@@ -1120,15 +1152,15 @@ function showLevelUp(questIdx) {
   const overlay = document.createElement("div");
   overlay.id = "quest-levelup";
   overlay.innerHTML = `
-    <div class="lu-scrim"></div>
     <canvas></canvas>
-    <div class="lu-flash"></div>
-    <div class="lu-ring"></div>
-    <div class="lu-ring2"></div>
-    <div class="lu-content">
-      <div class="lu-level">${level}</div>
-      <div class="lu-label">quest complete</div>
-      <div class="lu-title">${quest.title}</div>
+    <div class="lu-card">
+      <div class="lu-card-top">
+        <div class="lu-level">${level}</div>
+        <div class="lu-card-info">
+          <div class="lu-label">quest complete</div>
+          <div class="lu-title">${quest.title}</div>
+        </div>
+      </div>
       <div class="lu-reward">${quest.reward}</div>
     </div>
   `;
@@ -1137,51 +1169,31 @@ function showLevelUp(questIdx) {
   // Particle canvas
   const canvas = overlay.querySelector("canvas");
   const ctx = canvas.getContext("2d");
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
+  const rect = overlay.getBoundingClientRect();
+  canvas.width = rect.width + 80;
+  canvas.height = rect.height + 80;
   const cx = canvas.width / 2;
   const cy = canvas.height / 2;
 
-  // Create particles
   const particles = [];
-  const COLORS = ["#FFD700", "#FFA500", "#00e5ff", "#00ffb3", "#fff", "#FFD700", "#FFD700"];
+  const COLORS = ["#FFD700", "#FFA500", "#00e5ff", "#00ffb3", "#fff"];
 
-  // Burst particles
-  for (let i = 0; i < 90; i++) {
+  // Burst particles from center
+  for (let i = 0; i < 40; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 2 + Math.random() * 7;
+    const speed = 1 + Math.random() * 4;
     particles.push({
       x: cx, y: cy,
       vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed - 1.5,
-      size: 1.5 + Math.random() * 4,
+      vy: Math.sin(angle) * speed - 0.5,
+      size: 1 + Math.random() * 3,
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
       alpha: 1,
-      gravity: 0.03 + Math.random() * 0.03,
+      gravity: 0.02 + Math.random() * 0.02,
       friction: 0.985,
-      shape: Math.random() > 0.6 ? "square" : "circle",
+      shape: Math.random() > 0.5 ? "square" : "circle",
       rotation: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 0.1,
-    });
-  }
-
-  // Sparkle particles (delayed)
-  for (let i = 0; i < 30; i++) {
-    particles.push({
-      x: cx + (Math.random() - 0.5) * 300,
-      y: cy + (Math.random() - 0.5) * 200,
-      vx: (Math.random() - 0.5) * 0.5,
-      vy: -0.3 - Math.random() * 0.5,
-      size: 1 + Math.random() * 2,
-      color: "#FFD700",
-      alpha: 0,
-      targetAlpha: 0.8,
-      gravity: -0.01,
-      friction: 0.99,
-      shape: "circle",
-      delay: 30 + Math.random() * 60,
-      rotation: 0,
-      rotSpeed: 0,
     });
   }
 
@@ -1189,25 +1201,13 @@ function showLevelUp(questIdx) {
   function animateParticles() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const p of particles) {
-      if (p.delay && p.delay > 0) {
-        p.delay--;
-        if (p.delay > 0) continue;
-        p.alpha = 0;
-      }
-
       p.vx *= p.friction;
       p.vy *= p.friction;
       p.vy += p.gravity;
       p.x += p.vx;
       p.y += p.vy;
       p.rotation += p.rotSpeed;
-
-      if (p.targetAlpha !== undefined && p.alpha < p.targetAlpha) {
-        p.alpha = Math.min(p.targetAlpha, p.alpha + 0.02);
-      } else {
-        p.alpha -= 0.006;
-      }
-
+      p.alpha -= 0.008;
       if (p.alpha <= 0) continue;
 
       ctx.save();
@@ -1215,7 +1215,6 @@ function showLevelUp(questIdx) {
       ctx.fillStyle = p.color;
       ctx.translate(p.x, p.y);
       ctx.rotate(p.rotation);
-
       if (p.shape === "square") {
         ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
       } else {
@@ -1226,14 +1225,11 @@ function showLevelUp(questIdx) {
       ctx.restore();
     }
     frame++;
-    if (frame < 220) requestAnimationFrame(animateParticles);
+    if (frame < 150) requestAnimationFrame(animateParticles);
   }
   animateParticles();
 
-  // Remove overlay after animation
-  setTimeout(() => {
-    if (overlay.parentNode) overlay.remove();
-  }, 4200);
+  setTimeout(() => { if (overlay.parentNode) overlay.remove(); }, 2800);
 }
 
 /* ── City Popup Observer (for "find" quests) ──────────────────────── */

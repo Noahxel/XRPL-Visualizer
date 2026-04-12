@@ -458,7 +458,7 @@
       #filter-btn {
         position: fixed;
         bottom: 24px;
-        left: 24px;
+        right: 230px;
         z-index: 10;
       }
 
@@ -530,6 +530,10 @@
         opacity: 0;
         transform: translateY(-50%) translateX(10px);
         box-shadow: var(--glow-c);
+        max-width: 300px;
+        max-height: 55vh;
+        font-size: 11px;
+        padding: 14px 16px;
       }
 
       #block-panel.visible {
@@ -539,15 +543,15 @@
       }
 
       #block-panel h2 {
-        font-size: 13px;
+        font-size: 12px;
         color: var(--cyan);
-        margin: 0 0 12px;
+        margin: 0 0 8px;
         letter-spacing: 2px;
-        padding-bottom: 10px;
+        padding-bottom: 8px;
         border-bottom: 1px solid rgba(0, 229, 255, 0.12);
       }
 
-      #block-panel .field { margin-bottom: 4px; }
+      #block-panel .field { margin-bottom: 3px; }
 
       #block-panel .label { color: rgba(0, 229, 255, 0.55); }
 
@@ -565,30 +569,41 @@
         border-radius: 0 2px 2px 0;
       }
 
-      /* ─── TX Panel — left ────────────────────────────────────── */
+      /* ─── TX Panel — floating tooltip ─────────────────────── */
       #tx-panel {
-        left: 20px;
+        position: fixed;
+        z-index: 25;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 11px;
+        padding: 12px 14px;
+        max-width: 280px;
+        backdrop-filter: var(--blur);
+        line-height: 1.5;
+        box-shadow: 0 0 20px rgba(0,229,255,0.08), 0 4px 16px rgba(0,0,0,0.5);
         opacity: 0;
-        transform: translateY(-50%) translateX(-10px);
-        box-shadow: var(--glow-c);
+        pointer-events: none;
+        transform: translateX(-50%) translateY(-100%);
+        transition: opacity 0.15s ease;
       }
 
       #tx-panel.visible {
         opacity: 1;
-        pointer-events: all;
-        transform: translateY(-50%) translateX(0);
       }
 
       #tx-panel h2 {
-        font-size: 13px;
+        font-size: 11px;
         color: var(--cyan);
-        margin: 0 0 12px;
+        margin: 0 0 8px;
         letter-spacing: 2px;
-        padding-bottom: 10px;
+        padding-bottom: 6px;
         border-bottom: 1px solid rgba(0, 229, 255, 0.12);
       }
 
-      #tx-panel .field { margin-bottom: 4px; }
+      #tx-panel .field { margin-bottom: 3px; }
       #tx-panel .label { color: rgba(0, 229, 255, 0.55); }
 
       /* ─── Close Buttons ──────────────────────────────────────── */
@@ -613,7 +628,7 @@
       /* ─── Filter Panel ───────────────────────────────────────── */
       #filter-panel {
         position: fixed;
-        left: 20px;
+        right: 80px;
         bottom: 72px;
         background: var(--bg);
         border: 1px solid var(--border);
@@ -1335,7 +1350,7 @@
         overflow: hidden;
         transition: flex 0.3s ease;
       }
-      #city-scatter-section { flex: 1.4 1 0; }
+      #city-scatter-section { flex: 2.5 1 0; }
       #city-stats-section   { flex: 1 1 0; }
       #city-filter-section  { flex: 1 1 0; }
 
@@ -2108,9 +2123,8 @@
       <div id="history-loading">Loading ledgers...</div>
     </div>
 
-    <!-- TX Detail Panel -->
-    <div id="tx-panel" class="side-panel">
-      <button class="close-btn" id="tx-panel-close">&times;</button>
+    <!-- TX Detail Tooltip -->
+    <div id="tx-panel">
       <h2 id="tx-title">TRANSACTION</h2>
       <div id="tx-content"></div>
     </div>
@@ -2252,25 +2266,6 @@
           </div>
         </div>
 
-      </div>
-
-      <!-- Axis legend (bottom-center) -->
-      <div id="city-axis-legend">
-        <div class="axis-row">
-          <span class="axis-badge ax">X</span>
-          <span class="axis-label">Grid Col</span>
-          <span class="axis-info" data-axis-info="x">ⓘ</span>
-        </div>
-        <div class="axis-row">
-          <span class="axis-badge ay">Y</span>
-          <span class="axis-label">Amount (log)</span>
-          <span class="axis-info" data-axis-info="y">ⓘ</span>
-        </div>
-        <div class="axis-row">
-          <span class="axis-badge az">Z</span>
-          <span class="axis-label">Grid Row</span>
-          <span class="axis-info" data-axis-info="z">ⓘ</span>
-        </div>
       </div>
 
       <!-- TX detail popup (bottom-left) -->
