@@ -939,11 +939,16 @@ let _idx = 0;        // current quest index
 let _done = [];      // array of booleans, length 30
 let _panelOpen = false;
 let _completing = false;  // prevents double-completion
+let _apiRef = null;  // injected api module reference
 
 function save() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ idx: _idx, done: _done }));
   } catch (_) { /* localStorage unavailable */ }
+  // Sync the just-completed quest to backend if logged in
+  if (_apiRef?.isLoggedIn && _idx > 0) {
+    _apiRef.markQuestComplete(_idx - 1).catch(() => {});
+  }
 }
 
 function load() {
@@ -1298,9 +1303,26 @@ export function notifyQuestEvent(type, data) {
 }
 
 /* ── Initialization ───────────────────────────────────────────────── */
-export function initQuestSystem() {
+export function initQuestSystem(apiModule) {
+  _apiRef = apiModule || null;
   load();
   createDOM();
   render();
   setupCityObserver();
+
+  // If logged in, pull server progress and merge (server wins for completed)
+  if (_apiRef?.isLoggedIn) {
+    _apiRef.getProgress().then((rows) => {
+      rows.forEach(({ quest_index, completed }) => {
+        if (completed && quest_index < _done.length) {
+          _done[quest_index] = true;
+        }
+      });
+      // Re-compute _idx
+      _idx = 0;
+      while (_idx < QUESTS.length && _done[_idx]) _idx++;
+      save();
+      render();
+    }).catch(() => {});
+  }
 }
