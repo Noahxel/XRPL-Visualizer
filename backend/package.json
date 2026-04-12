@@ -1,0 +1,14 @@
+{
+  "name": "xrpl-visualizer-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/index.js",
+    "start": "bun src/index.js"
+  },
+  "dependencies": {
+    "hono": "^4.6.0",
+    "bcryptjs": "^2.4.3",
+    "jose": "^5.9.6"
+  }
+}

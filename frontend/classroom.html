@@ -1,0 +1,1031 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Classrooms — XRPL Visualizer</title>
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+    <style>
+      /* ─── Variables ────────────────────────────────────────── */
+      :root {
+        --cyan:     #00e5ff;
+        --mint:     #00ffb3;
+        --amber:    #ffaa00;
+        --red:      #ff4466;
+        --gold:     #FFD700;
+        --bg:       rgba(0,5,18,0.96);
+        --border:   rgba(0,229,255,0.13);
+        --border-h: rgba(0,229,255,0.45);
+        --text:     #b4d4e4;
+        --text-dim: rgba(180,212,228,0.45);
+        --font:     'Space Mono','Courier New',monospace;
+        --radius:   5px;
+        --blur:     blur(18px);
+      }
+
+      * { margin:0; padding:0; box-sizing:border-box; }
+
+      html, body {
+        min-height: 100vh;
+        background: #000;
+        font-family: var(--font);
+        color: var(--text);
+        overflow-x: hidden;
+      }
+
+      /* ── Starfield canvas ───────────────────────────────────── */
+      #bg-canvas {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+
+      /* ── Page layout ─────────────────────────────────────────── */
+      .page-wrap {
+        position: relative;
+        z-index: 1;
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 40px 28px 80px;
+      }
+
+      /* ── Top bar ──────────────────────────────────────────────── */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 48px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid rgba(0,229,255,0.08);
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      .topbar-left {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      .back-link {
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: rgba(0,229,255,0.5);
+        text-decoration: none;
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: 4px;
+        padding: 6px 14px;
+        transition: all 0.2s;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .back-link:hover {
+        color: var(--cyan);
+        border-color: rgba(0,229,255,0.4);
+        background: rgba(0,229,255,0.06);
+      }
+      .topbar-title {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #fff;
+      }
+      .topbar-title span {
+        background: linear-gradient(135deg, var(--cyan), var(--mint));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .topbar-right { display:flex; align-items:center; gap:10px; }
+
+      /* ── Auth bar ─────────────────────────────────────────────── */
+      .auth-pill {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0,5,18,0.7);
+        border: 1px solid rgba(0,229,255,0.12);
+        border-radius: 20px;
+        padding: 6px 14px;
+        font-size: 12px;
+        color: var(--mint);
+      }
+      .auth-pill .username { opacity: 0.85; letter-spacing: 0.5px; }
+      .btn-ghost {
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        border-radius: 4px;
+        padding: 7px 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid;
+      }
+      .btn-ghost.cyan {
+        background: transparent;
+        border-color: rgba(0,229,255,0.25);
+        color: var(--cyan);
+      }
+      .btn-ghost.cyan:hover {
+        background: rgba(0,229,255,0.08);
+        border-color: rgba(0,229,255,0.5);
+      }
+      .btn-ghost.mint {
+        background: rgba(0,255,179,0.07);
+        border-color: rgba(0,255,179,0.35);
+        color: var(--mint);
+      }
+      .btn-ghost.mint:hover {
+        background: rgba(0,255,179,0.15);
+        border-color: rgba(0,255,179,0.6);
+        box-shadow: 0 0 20px rgba(0,255,179,0.1);
+      }
+      .btn-ghost.red {
+        background: transparent;
+        border-color: rgba(255,68,100,0.25);
+        color: rgba(255,68,100,0.7);
+        font-size: 10px;
+        padding: 5px 12px;
+      }
+      .btn-ghost.red:hover {
+        background: rgba(255,68,100,0.08);
+        border-color: rgba(255,68,100,0.5);
+        color: var(--red);
+      }
+
+      /* ── Auth modal ───────────────────────────────────────────── */
+      #auth-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 900;
+        background: rgba(0,0,0,0.78);
+        backdrop-filter: blur(8px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+      }
+      #auth-overlay.open { opacity:1; pointer-events:all; }
+      .auth-box {
+        position: relative;
+        background: rgba(0,5,18,0.98);
+        border: 1px solid rgba(0,229,255,0.2);
+        border-radius: 10px;
+        padding: 36px 40px;
+        width: 100%;
+        max-width: 360px;
+        box-shadow: 0 0 80px rgba(0,229,255,0.07), 0 24px 60px rgba(0,0,0,0.7);
+      }
+      .auth-box h2 {
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--mint);
+        text-align: center;
+        margin-bottom: 6px;
+      }
+      .auth-box .sub {
+        font-size: 11px;
+        color: var(--text-dim);
+        text-align: center;
+        margin-bottom: 28px;
+        letter-spacing: 0.5px;
+      }
+      .auth-field { margin-bottom: 14px; }
+      .auth-field label {
+        display: block;
+        font-size: 9px;
+        letter-spacing: 2.5px;
+        text-transform: uppercase;
+        color: rgba(0,229,255,0.55);
+        margin-bottom: 5px;
+      }
+      .auth-field input {
+        width: 100%;
+        background: rgba(0,229,255,0.04);
+        border: 1px solid rgba(0,229,255,0.14);
+        border-radius: 4px;
+        padding: 10px 13px;
+        font-family: var(--font);
+        font-size: 13px;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s, background 0.2s;
+      }
+      .auth-field input:focus {
+        border-color: rgba(0,229,255,0.4);
+        background: rgba(0,229,255,0.07);
+      }
+      .auth-err {
+        font-size: 11px;
+        color: var(--red);
+        text-align: center;
+        min-height: 14px;
+        margin-bottom: 12px;
+      }
+      .auth-submit {
+        width: 100%;
+        background: linear-gradient(135deg, rgba(0,229,255,0.13), rgba(0,255,179,0.1));
+        border: 1px solid rgba(0,255,179,0.4);
+        color: var(--mint);
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 14px;
+      }
+      .auth-submit:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(0,255,179,0.17));
+        border-color: rgba(0,255,179,0.7);
+        box-shadow: 0 0 28px rgba(0,255,179,0.12);
+      }
+      .auth-submit:disabled { opacity:0.45; cursor:not-allowed; }
+      .auth-toggle {
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+      .auth-toggle a { color: var(--cyan); cursor:pointer; transition: color 0.2s; }
+      .auth-toggle a:hover { color: var(--mint); }
+      .auth-close-btn {
+        position: absolute;
+        top: 12px; right: 16px;
+        background: none; border: none;
+        color: rgba(180,212,228,0.3);
+        font-size: 18px; cursor: pointer;
+        transition: color 0.2s; line-height:1;
+      }
+      .auth-close-btn:hover { color: var(--cyan); }
+
+      /* ── Section label ────────────────────────────────────────── */
+      .section-label {
+        font-size: 10px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        opacity: 0.6;
+        margin-bottom: 20px;
+      }
+
+      /* ── Action cards row ─────────────────────────────────────── */
+      .action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+        margin-bottom: 40px;
+      }
+      @media (max-width: 560px) { .action-row { grid-template-columns: 1fr; } }
+
+      .action-card {
+        background: rgba(0,5,18,0.75);
+        border: 1px solid rgba(0,229,255,0.1);
+        border-radius: 8px;
+        padding: 24px 22px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+      }
+      .action-card:hover {
+        border-color: rgba(0,229,255,0.22);
+        box-shadow: 0 4px 24px rgba(0,229,255,0.05);
+      }
+      .action-card h3 {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--mint);
+        margin-bottom: 8px;
+      }
+      .action-card p {
+        font-size: 11px;
+        color: var(--text-dim);
+        line-height: 1.65;
+        margin-bottom: 18px;
+      }
+      .ac-input {
+        width: 100%;
+        background: rgba(0,229,255,0.04);
+        border: 1px solid rgba(0,229,255,0.14);
+        border-radius: 4px;
+        padding: 9px 13px;
+        font-family: var(--font);
+        font-size: 13px;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s;
+        margin-bottom: 10px;
+      }
+      .ac-input:focus { border-color: rgba(0,229,255,0.4); }
+      .ac-input:disabled { opacity: 0.4; }
+      .ac-btn {
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        border-radius: 4px;
+        padding: 9px 20px;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 100%;
+      }
+      .ac-btn.primary {
+        background: linear-gradient(135deg, rgba(0,255,179,0.12), rgba(0,229,255,0.08));
+        border: 1px solid rgba(0,255,179,0.38);
+        color: var(--mint);
+      }
+      .ac-btn.primary:hover {
+        background: linear-gradient(135deg, rgba(0,255,179,0.22), rgba(0,229,255,0.14));
+        border-color: rgba(0,255,179,0.65);
+        box-shadow: 0 0 18px rgba(0,255,179,0.1);
+      }
+      .ac-btn.secondary {
+        background: transparent;
+        border: 1px solid rgba(0,229,255,0.22);
+        color: var(--cyan);
+      }
+      .ac-btn.secondary:hover {
+        background: rgba(0,229,255,0.08);
+        border-color: rgba(0,229,255,0.48);
+      }
+      .ac-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .ac-msg {
+        font-size: 11px;
+        margin-top: 8px;
+        min-height: 14px;
+        letter-spacing: 0.3px;
+      }
+      .ac-msg.ok  { color: var(--mint); }
+      .ac-msg.err { color: var(--red);  }
+
+      .login-required {
+        background: rgba(0,5,18,0.65);
+        border: 1px dashed rgba(0,229,255,0.12);
+        border-radius: 8px;
+        padding: 28px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--text-dim);
+        margin-bottom: 40px;
+        line-height: 1.7;
+      }
+      .login-required a { color: var(--cyan); cursor:pointer; transition:color 0.2s; }
+      .login-required a:hover { color: var(--mint); }
+
+      /* ── Classrooms grid ──────────────────────────────────────── */
+      .classrooms-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 18px;
+      }
+
+      /* ── Classroom card ───────────────────────────────────────── */
+      .cl-card {
+        background: rgba(0,5,18,0.78);
+        border: 1px solid rgba(0,229,255,0.09);
+        border-radius: 8px;
+        overflow: hidden;
+        transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+      }
+      .cl-card:hover {
+        border-color: rgba(0,229,255,0.22);
+        box-shadow: 0 6px 32px rgba(0,229,255,0.06);
+        transform: translateY(-3px);
+      }
+      .cl-card-header {
+        padding: 20px 20px 14px;
+        border-bottom: 1px solid rgba(0,229,255,0.07);
+      }
+      .cl-card-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--mint);
+        letter-spacing: 1px;
+        margin-bottom: 5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cl-card-meta {
+        font-size: 11px;
+        color: var(--text-dim);
+        margin-bottom: 12px;
+      }
+      /* Invite code badge */
+      .cl-invite {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(0,229,255,0.05);
+        border: 1px solid rgba(0,229,255,0.12);
+        border-radius: 5px;
+        padding: 7px 12px;
+      }
+      .cl-invite-label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(0,229,255,0.4);
+        flex-shrink: 0;
+      }
+      .cl-invite-code {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        color: var(--cyan);
+        flex: 1;
+        text-align: center;
+      }
+      .cl-copy-btn {
+        font-family: var(--font);
+        font-size: 9px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        background: rgba(0,229,255,0.08);
+        border: 1px solid rgba(0,229,255,0.2);
+        color: var(--cyan);
+        border-radius: 3px;
+        padding: 4px 10px;
+        cursor: pointer;
+        transition: all 0.2s;
+        flex-shrink: 0;
+      }
+      .cl-copy-btn:hover {
+        background: rgba(0,229,255,0.16);
+        border-color: rgba(0,229,255,0.45);
+      }
+      .cl-copy-btn.copied {
+        color: var(--mint);
+        border-color: rgba(0,255,179,0.4);
+        background: rgba(0,255,179,0.08);
+      }
+
+      /* Scoreboard */
+      .cl-scoreboard {
+        padding: 0;
+      }
+      .cl-sb-toggle {
+        width: 100%;
+        background: none;
+        border: none;
+        border-top: 1px solid rgba(0,229,255,0.06);
+        color: var(--text-dim);
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 10px 20px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: color 0.2s, background 0.2s;
+      }
+      .cl-sb-toggle:hover {
+        background: rgba(0,229,255,0.04);
+        color: var(--cyan);
+      }
+      .cl-sb-toggle .sb-arrow {
+        font-size: 10px;
+        transition: transform 0.2s;
+      }
+      .cl-sb-toggle.open .sb-arrow { transform: rotate(180deg); }
+      .cl-sb-body {
+        display: none;
+        padding: 4px 0 8px;
+      }
+      .cl-sb-body.visible { display: block; }
+      .cl-sb-loading {
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-dim);
+        padding: 16px;
+      }
+      /* Scoreboard rows */
+      .sb-row {
+        display: grid;
+        grid-template-columns: 28px 1fr auto;
+        align-items: center;
+        padding: 6px 20px;
+        font-size: 12px;
+        transition: background 0.15s;
+      }
+      .sb-row:hover { background: rgba(0,229,255,0.03); }
+      .sb-rank {
+        font-size: 13px;
+        text-align: center;
+        color: var(--text-dim);
+        font-weight: 700;
+      }
+      .sb-rank.r1 { color: var(--gold);   font-size: 15px; }
+      .sb-rank.r2 { color: #C0C0C0; font-size: 14px; }
+      .sb-rank.r3 { color: #CD7F32; font-size: 14px; }
+      .sb-name {
+        color: var(--text);
+        padding: 0 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sb-name.me { color: var(--mint); font-weight: 700; }
+      .sb-score {
+        font-weight: 700;
+        color: var(--amber);
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .sb-bar-wrap {
+        grid-column: 2 / 4;
+        padding: 2px 10px 0;
+      }
+      .sb-bar {
+        height: 2px;
+        background: rgba(0,229,255,0.07);
+        border-radius: 1px;
+        overflow: hidden;
+      }
+      .sb-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--cyan), var(--mint));
+        border-radius: 1px;
+        transition: width 0.6s ease;
+      }
+      .sb-empty {
+        text-align: center;
+        font-size: 11px;
+        color: var(--text-dim);
+        padding: 16px;
+      }
+
+      /* ── No classrooms placeholder ────────────────────────────── */
+      .no-classrooms {
+        text-align: center;
+        border: 1px dashed rgba(0,229,255,0.1);
+        border-radius: 8px;
+        padding: 48px 24px;
+        font-size: 13px;
+        color: var(--text-dim);
+        line-height: 1.8;
+      }
+
+      /* ── Loading spinner ──────────────────────────────────────── */
+      .spinner {
+        display: inline-block;
+        width: 16px; height: 16px;
+        border: 2px solid rgba(0,229,255,0.2);
+        border-top-color: var(--cyan);
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+        vertical-align: middle;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* ── Divider ──────────────────────────────────────────────── */
+      .divider {
+        width: 40px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(0,229,255,0.25), transparent);
+        margin: 36px auto;
+      }
+
+      /* ── Responsive ───────────────────────────────────────────── */
+      @media (max-width: 640px) {
+        .topbar { margin-bottom: 32px; }
+        .topbar-title { font-size: 16px; letter-spacing: 2px; }
+        .action-card { padding: 18px 16px; }
+        .cl-card-header { padding: 16px 16px 12px; }
+        .sb-row { padding: 6px 16px; }
+        .auth-box { padding: 28px 22px; }
+        .classrooms-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+
+    <!-- Starfield background -->
+    <canvas id="bg-canvas"></canvas>
+
+    <div class="page-wrap">
+
+      <!-- Top bar -->
+      <div class="topbar">
+        <div class="topbar-left">
+          <a class="back-link" href="/">← Globe</a>
+          <div class="topbar-title">⬡ <span>Classrooms</span></div>
+        </div>
+        <div class="topbar-right" id="auth-bar">
+          <!-- filled by JS -->
+        </div>
+      </div>
+
+      <!-- ─── Action cards (create / join) ──────────────────────── -->
+      <div id="action-area">
+        <!-- filled by JS based on auth state -->
+      </div>
+
+      <!-- ─── Classrooms list ────────────────────────────────────── -->
+      <div class="section-label" id="list-label">All Classrooms</div>
+      <div id="classrooms-container">
+        <div style="text-align:center;padding:32px;color:var(--text-dim)">
+          <span class="spinner"></span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ─── Auth modal ─────────────────────────────────────────────── -->
+    <div id="auth-overlay">
+      <div class="auth-box">
+        <button class="auth-close-btn" id="auth-close">✕</button>
+        <h2 id="auth-title">Login</h2>
+        <p class="sub" id="auth-sub">Welcome back, XRPL explorer</p>
+        <div class="auth-field">
+          <label>Username</label>
+          <input id="a-username" type="text" placeholder="your_username" autocomplete="username" />
+        </div>
+        <div class="auth-field">
+          <label>Password</label>
+          <input id="a-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+        </div>
+        <div class="auth-err" id="auth-err"></div>
+        <button class="auth-submit" id="auth-submit">Login</button>
+        <div class="auth-toggle" id="auth-toggle-row">
+          No account? <a id="auth-toggle-link">Register here</a>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import { api } from '/src/api.js';
+
+      /* ══════════════════════════════════════════════════════════
+         STARFIELD
+      ══════════════════════════════════════════════════════════ */
+      (function() {
+        const canvas = document.getElementById('bg-canvas');
+        const ctx    = canvas.getContext('2d');
+        const stars  = [];
+        function resize() {
+          canvas.width  = window.innerWidth;
+          canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+        for (let i = 0; i < 180; i++) {
+          stars.push({
+            x: Math.random(),
+            y: Math.random(),
+            r: Math.random() * 1.2 + 0.2,
+            a: Math.random(),
+            da: (Math.random() - 0.5) * 0.005,
+          });
+        }
+        function frame() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          stars.forEach(s => {
+            s.a = Math.max(0.05, Math.min(0.9, s.a + s.da));
+            if (s.a <= 0.05 || s.a >= 0.9) s.da *= -1;
+            ctx.beginPath();
+            ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(180,220,255,${s.a})`;
+            ctx.fill();
+          });
+          requestAnimationFrame(frame);
+        }
+        frame();
+      })();
+
+      /* ══════════════════════════════════════════════════════════
+         AUTH MODAL
+      ══════════════════════════════════════════════════════════ */
+      const authOverlay = document.getElementById('auth-overlay');
+      const authClose   = document.getElementById('auth-close');
+      const authTitle   = document.getElementById('auth-title');
+      const authSub     = document.getElementById('auth-sub');
+      const authUser    = document.getElementById('a-username');
+      const authPass    = document.getElementById('a-password');
+      const authErr     = document.getElementById('auth-err');
+      const authSubmit  = document.getElementById('auth-submit');
+      const authToggleRow  = document.getElementById('auth-toggle-row');
+
+      let _mode = 'login';
+
+      function openAuth(mode) {
+        _mode = mode;
+        authErr.textContent = '';
+        authUser.value = '';
+        authPass.value = '';
+        authTitle.textContent = _mode === 'login' ? 'Login' : 'Register';
+        authSub.textContent   = _mode === 'login' ? 'Welcome back, XRPL explorer' : 'Create your account';
+        authSubmit.textContent = _mode === 'login' ? 'Login' : 'Create Account';
+        authToggleRow.innerHTML = _mode === 'login'
+          ? 'No account? <a id="auth-toggle-link">Register here</a>'
+          : 'Already registered? <a id="auth-toggle-link">Login</a>';
+        document.getElementById('auth-toggle-link').addEventListener('click', () => openAuth(_mode === 'login' ? 'register' : 'login'));
+        authOverlay.classList.add('open');
+        authUser.focus();
+      }
+
+      function closeAuth() { authOverlay.classList.remove('open'); }
+
+      authClose.addEventListener('click', closeAuth);
+      authOverlay.addEventListener('click', e => { if (e.target === authOverlay) closeAuth(); });
+
+      authSubmit.addEventListener('click', async () => {
+        const u = authUser.value.trim();
+        const p = authPass.value.trim();
+        if (!u || !p) { authErr.textContent = 'Fill in all fields'; return; }
+        authSubmit.disabled = true;
+        authErr.textContent = '';
+        try {
+          _mode === 'login' ? await api.login(u, p) : await api.register(u, p);
+          closeAuth();
+          renderAll();
+        } catch (err) {
+          authErr.textContent = err.message;
+        } finally {
+          authSubmit.disabled = false;
+        }
+      });
+
+      [authUser, authPass].forEach(el =>
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') authSubmit.click(); })
+      );
+
+      document.getElementById('auth-toggle-link').addEventListener('click', () => openAuth('register'));
+
+      /* ══════════════════════════════════════════════════════════
+         AUTH BAR
+      ══════════════════════════════════════════════════════════ */
+      function renderAuthBar() {
+        const bar = document.getElementById('auth-bar');
+        if (api.isLoggedIn) {
+          bar.innerHTML = `
+            <div class="auth-pill">
+              <span>👤</span>
+              <span class="username">${esc(api.currentUser.username)}</span>
+            </div>
+            <button class="btn-ghost red" id="logout-btn">Logout</button>`;
+          document.getElementById('logout-btn').addEventListener('click', () => {
+            api.logout();
+            renderAll();
+          });
+        } else {
+          bar.innerHTML = `
+            <button class="btn-ghost cyan" id="login-btn">Login</button>
+            <button class="btn-ghost mint" id="register-btn">Register</button>`;
+          document.getElementById('login-btn').addEventListener('click', () => openAuth('login'));
+          document.getElementById('register-btn').addEventListener('click', () => openAuth('register'));
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         ACTION AREA (create / join)
+      ══════════════════════════════════════════════════════════ */
+      function renderActionArea() {
+        const area = document.getElementById('action-area');
+        if (!api.isLoggedIn) {
+          area.innerHTML = `
+            <div class="login-required">
+              <a id="lr-login">Login</a> or <a id="lr-register">Register</a>
+              to create a classroom and track your students' quest completions.
+            </div>`;
+          document.getElementById('lr-login').addEventListener('click', () => openAuth('login'));
+          document.getElementById('lr-register').addEventListener('click', () => openAuth('register'));
+          return;
+        }
+
+        area.innerHTML = `
+          <div class="action-row">
+            <!-- Create -->
+            <div class="action-card">
+              <h3>+ Create Classroom</h3>
+              <p>Set up a new classroom. Share the invite code with your students so they can join and track their XRPL quest progress.</p>
+              <input class="ac-input" id="create-name" type="text" placeholder="Classroom name…" maxlength="64" />
+              <button class="ac-btn primary" id="create-btn">Create</button>
+              <div class="ac-msg" id="create-msg"></div>
+            </div>
+            <!-- Join -->
+            <div class="action-card">
+              <h3>↩ Join by Code</h3>
+              <p>Have an invite code? Enter it below to join an existing classroom and appear on its scoreboard automatically.</p>
+              <input class="ac-input" id="join-code" type="text" placeholder="6-LETTER CODE" maxlength="6"
+                style="text-transform:uppercase;letter-spacing:3px;font-size:16px;text-align:center" />
+              <button class="ac-btn secondary" id="join-btn">Join Classroom</button>
+              <div class="ac-msg" id="join-msg"></div>
+            </div>
+          </div>`;
+
+        document.getElementById('create-btn').addEventListener('click', async () => {
+          const name = document.getElementById('create-name').value.trim();
+          const msg  = document.getElementById('create-msg');
+          const btn  = document.getElementById('create-btn');
+          if (!name) { msg.textContent = 'Enter a classroom name'; msg.className = 'ac-msg err'; return; }
+          btn.disabled = true;
+          msg.textContent = '';
+          try {
+            await api.createClassroom(name);
+            document.getElementById('create-name').value = '';
+            msg.textContent = '✓ Classroom created!';
+            msg.className = 'ac-msg ok';
+            await loadClassrooms();
+          } catch (err) {
+            msg.textContent = err.message;
+            msg.className = 'ac-msg err';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('create-name').addEventListener('keydown', e => {
+          if (e.key === 'Enter') document.getElementById('create-btn').click();
+        });
+
+        document.getElementById('join-btn').addEventListener('click', async () => {
+          const code = document.getElementById('join-code').value.trim().toUpperCase();
+          const msg  = document.getElementById('join-msg');
+          const btn  = document.getElementById('join-btn');
+          if (!code) { msg.textContent = 'Enter a join code'; msg.className = 'ac-msg err'; return; }
+          btn.disabled = true;
+          msg.textContent = '';
+          try {
+            const res = await api.joinClassroom(code);
+            document.getElementById('join-code').value = '';
+            msg.textContent = `✓ Joined "${res.classroom.name}"!`;
+            msg.className = 'ac-msg ok';
+            await loadClassrooms();
+          } catch (err) {
+            msg.textContent = err.message;
+            msg.className = 'ac-msg err';
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        document.getElementById('join-code').addEventListener('keydown', e => {
+          if (e.key === 'Enter') document.getElementById('join-btn').click();
+        });
+
+        // Auto-uppercase the join code input
+        document.getElementById('join-code').addEventListener('input', e => {
+          const pos = e.target.selectionStart;
+          e.target.value = e.target.value.toUpperCase();
+          e.target.setSelectionRange(pos, pos);
+        });
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         CLASSROOMS LIST
+      ══════════════════════════════════════════════════════════ */
+      async function loadClassrooms() {
+        const container = document.getElementById('classrooms-container');
+        try {
+          const rooms = await api.listClassrooms();
+          if (!rooms.length) {
+            container.innerHTML = `
+              <div class="no-classrooms">
+                No classrooms yet.<br>
+                ${api.isLoggedIn ? 'Create one above to get started!' : '<a id="nc-login">Login</a> to create the first classroom.'}
+              </div>`;
+            const ncl = document.getElementById('nc-login');
+            if (ncl) ncl.addEventListener('click', () => openAuth('login'));
+            return;
+          }
+
+          container.innerHTML = `<div class="classrooms-grid">${rooms.map(r => classroomCardHTML(r)).join('')}</div>`;
+
+          // Wire up each card
+          rooms.forEach((room, i) => {
+            const card     = container.querySelectorAll('.cl-card')[i];
+            const toggleBtn = card.querySelector('.cl-sb-toggle');
+            const sbBody    = card.querySelector('.cl-sb-body');
+            const copyBtn   = card.querySelector('.cl-copy-btn');
+
+            // Copy code
+            copyBtn.addEventListener('click', () => {
+              navigator.clipboard.writeText(room.code).then(() => {
+                copyBtn.textContent = '✓ Copied';
+                copyBtn.classList.add('copied');
+                setTimeout(() => { copyBtn.textContent = 'Copy'; copyBtn.classList.remove('copied'); }, 2000);
+              });
+            });
+
+            // Expand scoreboard
+            let loaded = false;
+            toggleBtn.addEventListener('click', async () => {
+              const isOpen = sbBody.classList.toggle('visible');
+              toggleBtn.classList.toggle('open', isOpen);
+              if (isOpen && !loaded) {
+                loaded = true;
+                sbBody.innerHTML = '<div class="cl-sb-loading"><span class="spinner"></span></div>';
+                try {
+                  const full = await api.getClassroom(room.id);
+                  sbBody.innerHTML = renderScoreboard(full.scoreboard);
+                } catch (_) {
+                  sbBody.innerHTML = '<div class="cl-sb-loading">Failed to load</div>';
+                }
+              }
+            });
+          });
+
+        } catch (err) {
+          container.innerHTML = `<div class="no-classrooms">Could not load classrooms — is the backend running?</div>`;
+        }
+      }
+
+      function classroomCardHTML(r) {
+        return `
+          <div class="cl-card">
+            <div class="cl-card-header">
+              <div class="cl-card-name">${esc(r.name)}</div>
+              <div class="cl-card-meta">
+                by <strong>${esc(r.owner_name)}</strong>
+                &nbsp;·&nbsp;
+                ${r.member_count} member${r.member_count !== 1 ? 's' : ''}
+              </div>
+              <div class="cl-invite">
+                <span class="cl-invite-label">Code</span>
+                <span class="cl-invite-code">${esc(r.code)}</span>
+                <button class="cl-copy-btn">Copy</button>
+              </div>
+            </div>
+            <div class="cl-scoreboard">
+              <button class="cl-sb-toggle">
+                <span>Scoreboard</span>
+                <span class="sb-arrow">▼</span>
+              </button>
+              <div class="cl-sb-body"></div>
+            </div>
+          </div>`;
+      }
+
+      function renderScoreboard(members) {
+        if (!members?.length) {
+          return '<div class="sb-empty">No members yet — share the code!</div>';
+        }
+
+        const MAX_QUESTS = 30;
+        const meId = api.currentUser?.id;
+        const rankIcon = (i) => {
+          if (i === 0) return '<span class="sb-rank r1">🥇</span>';
+          if (i === 1) return '<span class="sb-rank r2">🥈</span>';
+          if (i === 2) return '<span class="sb-rank r3">🥉</span>';
+          return `<span class="sb-rank">${i + 1}</span>`;
+        };
+
+        return members.slice(0, 20).map((m, i) => {
+          const pct = Math.round((m.completed_quests / MAX_QUESTS) * 100);
+          const isMe = m.id === meId;
+          return `
+            <div class="sb-row">
+              ${rankIcon(i)}
+              <span class="sb-name${isMe ? ' me' : ''}">${esc(m.username)}${isMe ? ' ✦' : ''}</span>
+              <span class="sb-score">${m.completed_quests}<span style="opacity:0.4;font-weight:400">/${MAX_QUESTS}</span></span>
+            </div>
+            <div class="sb-row" style="padding-top:0;padding-bottom:4px">
+              <div></div>
+              <div class="sb-bar-wrap" style="padding-left:0">
+                <div class="sb-bar">
+                  <div class="sb-bar-fill" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         HELPERS
+      ══════════════════════════════════════════════════════════ */
+      function esc(s) {
+        return String(s)
+          .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+          .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      /* ══════════════════════════════════════════════════════════
+         INIT
+      ══════════════════════════════════════════════════════════ */
+      function renderAll() {
+        renderAuthBar();
+        renderActionArea();
+        loadClassrooms();
+      }
+
+      renderAll();
+    </script>
+  </body>
+</html>
