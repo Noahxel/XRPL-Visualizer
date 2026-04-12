@@ -166,6 +166,7 @@ const {
   ledgerBlocks,
   controls,
   lockCamera,
+  setCameraLocked,
   animate,
   setPaused,
   isPaused,
@@ -954,6 +955,70 @@ xrplClient.on("transaction", (tx) => {
 // Start
 animate();
 xrplClient.connect();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LANDING PAGE
+   ═══════════════════════════════════════════════════════════════════════════ */
+const landingEl = document.getElementById("landing");
+let _landingActive = true;
+
+// Disable orbit controls and camera follow while landing is shown
+controls.enabled = false;
+setCameraLocked(false);
+
+/** Reveal all globe UI elements */
+function showGlobeUI() {
+  document.querySelectorAll(".globe-ui-hidden").forEach(el => {
+    el.classList.remove("globe-ui-hidden");
+  });
+}
+
+/** Dismiss landing page + zoom camera into the globe */
+async function dismissLanding() {
+  if (!_landingActive) return;
+  _landingActive = false;
+
+  // Fade out landing
+  landingEl.classList.add("hidden");
+
+  // Zoom camera from far (8) to normal orbit (3) over 2s
+  const targetPos = new THREE.Vector3(0, 0.15, 3);
+  const targetLook = new THREE.Vector3(0, 0, 0);
+  controls.enabled = false;
+  await tweenCamera(camera, controls, targetPos, targetLook, 2000, "easeInOutCubic");
+
+  // Enable controls + camera follow + show UI
+  controls.enabled = true;
+  setCameraLocked(true);
+  showGlobeUI();
+
+  // Remove landing from DOM after fade
+  setTimeout(() => { landingEl.remove(); }, 800);
+}
+
+/** Dismiss landing and immediately start the demo */
+async function dismissLandingAndDemo() {
+  if (!_landingActive) return;
+  _landingActive = false;
+
+  landingEl.classList.add("hidden");
+
+  const targetPos = new THREE.Vector3(0, 0.15, 3);
+  const targetLook = new THREE.Vector3(0, 0, 0);
+  controls.enabled = false;
+  await tweenCamera(camera, controls, targetPos, targetLook, 1800, "easeInOutCubic");
+
+  controls.enabled = true;
+  setCameraLocked(true);
+  showGlobeUI();
+  setTimeout(() => { landingEl.remove(); }, 800);
+
+  // Start demo tutorial
+  openTutorial();
+}
+
+document.getElementById("landing-start").addEventListener("click", dismissLanding);
+document.getElementById("landing-demo").addEventListener("click", dismissLandingAndDemo);
 
 // ========= PLANET VIEW INFO BUBBLES =========
 const PLANET_INFO = {
