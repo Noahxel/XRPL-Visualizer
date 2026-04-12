@@ -567,6 +567,124 @@
         background: rgba(0, 229, 255, 0.04);
         border-left: 2px solid;
         border-radius: 0 2px 2px 0;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      #block-panel .tx-item:hover {
+        background: rgba(0, 229, 255, 0.08);
+      }
+      #block-panel .tx-item .tx-expand-arrow {
+        float: right;
+        font-size: 8px;
+        color: var(--text-dim);
+        transition: transform 0.2s;
+      }
+      #block-panel .tx-item.expanded .tx-expand-arrow {
+        transform: rotate(90deg);
+      }
+
+      /* Expanded detail area */
+      .tx-detail {
+        display: none;
+        margin-top: 6px;
+        padding-top: 6px;
+        border-top: 1px solid rgba(0, 229, 255, 0.08);
+      }
+      .tx-item.expanded .tx-detail { display: block; }
+
+      .tx-detail-row {
+        display: flex;
+        gap: 4px;
+        font-size: 9px;
+        line-height: 1.5;
+        margin-bottom: 2px;
+        word-break: break-all;
+      }
+      .tx-detail-row .detail-key {
+        flex-shrink: 0;
+        color: rgba(0,229,255,0.5);
+        min-width: 70px;
+      }
+      .tx-detail-row .detail-val {
+        color: var(--text);
+      }
+      .tx-detail-row .detail-val.amount-val {
+        color: var(--mint);
+        font-weight: 700;
+      }
+
+      /* TX type info bubble */
+      .tx-type-info-btn {
+        display: inline-block;
+        width: 14px; height: 14px;
+        border-radius: 50%;
+        background: rgba(0,229,255,0.08);
+        border: 1px solid rgba(0,229,255,0.2);
+        color: rgba(0,229,255,0.5);
+        font-size: 8px;
+        text-align: center;
+        line-height: 13px;
+        cursor: help;
+        margin-left: 4px;
+        vertical-align: middle;
+        position: relative;
+      }
+      .tx-type-info-btn:hover {
+        background: rgba(0,229,255,0.15);
+        border-color: rgba(0,229,255,0.4);
+        color: var(--cyan);
+      }
+      .tx-type-tooltip {
+        display: none;
+        position: absolute;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 50;
+        background: rgba(0, 5, 18, 0.97);
+        border: 1px solid rgba(0, 229, 255, 0.2);
+        border-radius: 4px;
+        padding: 10px 12px;
+        width: 260px;
+        font-size: 9px;
+        line-height: 1.5;
+        color: var(--text);
+        box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+        pointer-events: none;
+      }
+      .tx-type-info-btn:hover .tx-type-tooltip {
+        display: block;
+      }
+      .tx-type-tooltip .tooltip-title {
+        color: var(--cyan);
+        font-weight: 700;
+        font-size: 10px;
+        margin-bottom: 4px;
+        letter-spacing: 0.5px;
+      }
+      .tx-type-tooltip .tooltip-desc {
+        color: var(--text-dim);
+        margin-bottom: 6px;
+      }
+      .tx-type-tooltip .tooltip-json-label {
+        color: rgba(0,229,255,0.4);
+        font-size: 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 3px;
+      }
+      .tx-type-tooltip pre {
+        background: rgba(0,229,255,0.04);
+        border: 1px solid rgba(0,229,255,0.1);
+        border-radius: 3px;
+        padding: 6px 8px;
+        font-size: 8px;
+        line-height: 1.4;
+        color: rgba(180,212,228,0.7);
+        overflow-x: auto;
+        white-space: pre;
+        margin: 0;
+        font-family: var(--font);
       }
 
       /* ─── TX Panel — floating tooltip ─────────────────────── */
@@ -2296,6 +2414,75 @@
         text-transform: uppercase;
       }
 
+      /* Coming Soon badge on buttons */
+      .interact-quick-btn.coming-soon {
+        position: relative;
+        opacity: 0.3;
+        filter: grayscale(0.6);
+      }
+      .interact-quick-btn.coming-soon:hover {
+        opacity: 0.35;
+        border-color: rgba(255,170,0,0.12);
+        background: transparent;
+        color: var(--text);
+        cursor: not-allowed;
+      }
+      .soon-badge {
+        display: block;
+        font-size: 7px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: var(--amber);
+        opacity: 0.7;
+        margin-top: 2px;
+      }
+
+      /* Reset defaults button */
+      .reset-defaults-btn {
+        float: right;
+        background: none;
+        border: 1px solid rgba(255,170,0,0.2);
+        color: rgba(255,170,0,0.5);
+        font-size: 12px;
+        cursor: pointer;
+        border-radius: 3px;
+        width: 22px; height: 18px;
+        line-height: 16px;
+        text-align: center;
+        padding: 0;
+        transition: all 0.2s;
+        font-family: var(--font);
+      }
+      .reset-defaults-btn:hover {
+        color: var(--amber);
+        border-color: rgba(255,170,0,0.5);
+        background: rgba(255,170,0,0.08);
+      }
+
+      /* Own-TX highlight in block panel */
+      .tx-item.own-tx {
+        border-color: #ff00ff !important;
+        background: rgba(255,0,255,0.06);
+      }
+      .tx-item.own-tx .own-label {
+        font-size: 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        padding: 1px 5px;
+        border-radius: 2px;
+        margin-left: 6px;
+      }
+      .tx-item.own-tx .own-label.alice-own {
+        color: #00ccff;
+        background: rgba(0,204,255,0.1);
+        border: 1px solid rgba(0,204,255,0.25);
+      }
+      .tx-item.own-tx .own-label.bob-own {
+        color: #ff00ff;
+        background: rgba(255,0,255,0.1);
+        border: 1px solid rgba(255,0,255,0.25);
+      }
+
       /* ═══════════════════════════════════════════════════════════
          RESPONSIVE — Tablet (≤ 768px)
          ═══════════════════════════════════════════════════════════ */
@@ -2521,15 +2708,256 @@
         .demo-tx-grid { grid-template-columns: 1fr; }
         .demo-legend-mini { font-size: 10px; gap: 6px 10px; }
       }
+
+      /* ═══════════════════════════════════════════════════════════
+         AUTH MODAL
+         ═══════════════════════════════════════════════════════════ */
+      #auth-modal-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        background: rgba(0,0,0,0.75);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      #auth-modal-overlay.open {
+        opacity: 1;
+        pointer-events: all;
+      }
+      .auth-modal {
+        background: rgba(0,5,18,0.97);
+        border: 1px solid rgba(0,229,255,0.2);
+        border-radius: 8px;
+        padding: 32px 36px;
+        width: 100%;
+        max-width: 380px;
+        box-shadow: 0 0 60px rgba(0,229,255,0.08), 0 20px 60px rgba(0,0,0,0.6);
+        font-family: var(--font);
+        color: var(--text);
+      }
+      .auth-modal h2 {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: var(--mint);
+        text-align: center;
+        margin-bottom: 8px;
+      }
+      .auth-modal .auth-subtitle {
+        font-size: 11px;
+        color: rgba(180,212,228,0.4);
+        text-align: center;
+        margin-bottom: 28px;
+        letter-spacing: 0.5px;
+      }
+      .auth-field {
+        margin-bottom: 16px;
+      }
+      .auth-field label {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: rgba(0,229,255,0.6);
+        margin-bottom: 6px;
+      }
+      .auth-field input {
+        width: 100%;
+        background: rgba(0,229,255,0.05);
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: 4px;
+        padding: 10px 14px;
+        font-family: var(--font);
+        font-size: 13px;
+        color: var(--text);
+        outline: none;
+        transition: border-color 0.2s;
+        box-sizing: border-box;
+      }
+      .auth-field input:focus {
+        border-color: rgba(0,229,255,0.45);
+        background: rgba(0,229,255,0.08);
+      }
+      .auth-error {
+        font-size: 11px;
+        color: var(--red);
+        text-align: center;
+        margin-bottom: 14px;
+        min-height: 16px;
+        letter-spacing: 0.5px;
+      }
+      .auth-submit {
+        width: 100%;
+        background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(0,255,179,0.12));
+        border: 1px solid rgba(0,255,179,0.45);
+        color: var(--mint);
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        padding: 12px;
+        border-radius: 5px;
+        cursor: pointer;
+        transition: all 0.25s;
+        margin-bottom: 16px;
+      }
+      .auth-submit:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.25), rgba(0,255,179,0.2));
+        border-color: rgba(0,255,179,0.7);
+        box-shadow: 0 0 30px rgba(0,255,179,0.12);
+      }
+      .auth-submit:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .auth-switch {
+        text-align: center;
+        font-size: 11px;
+        color: rgba(180,212,228,0.4);
+      }
+      .auth-switch a {
+        color: var(--cyan);
+        cursor: pointer;
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .auth-switch a:hover { color: var(--mint); }
+      .auth-close {
+        position: absolute;
+        top: 14px;
+        right: 18px;
+        background: none;
+        border: none;
+        color: rgba(180,212,228,0.35);
+        font-size: 20px;
+        cursor: pointer;
+        font-family: var(--font);
+        line-height: 1;
+        transition: color 0.2s;
+      }
+      .auth-close:hover { color: var(--cyan); }
+      .auth-modal-wrap {
+        position: relative;
+      }
+
+      /* ── Auth buttons in landing header ── */
+      #landing-auth-bar {
+        position: absolute;
+        top: 24px;
+        right: 36px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        z-index: 2;
+      }
+      .auth-bar-btn {
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        border-radius: 5px;
+        padding: 8px 18px;
+        cursor: pointer;
+        transition: all 0.2s;
+        border: 1px solid;
+      }
+      .auth-bar-btn.login {
+        background: transparent;
+        border-color: rgba(0,229,255,0.25);
+        color: var(--cyan);
+      }
+      .auth-bar-btn.login:hover {
+        background: rgba(0,229,255,0.1);
+        border-color: rgba(0,229,255,0.5);
+      }
+      .auth-bar-btn.register {
+        background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(0,255,179,0.1));
+        border-color: rgba(0,255,179,0.4);
+        color: var(--mint);
+      }
+      .auth-bar-btn.register:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(0,255,179,0.18));
+        border-color: rgba(0,255,179,0.7);
+      }
+      .auth-bar-user {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 12px;
+        color: var(--mint);
+        letter-spacing: 1px;
+      }
+      .auth-bar-user span { opacity: 0.7; }
+      .auth-bar-logout {
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        background: transparent;
+        border: 1px solid rgba(255,68,100,0.3);
+        color: rgba(255,68,100,0.7);
+        border-radius: 4px;
+        padding: 5px 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .auth-bar-logout:hover {
+        background: rgba(255,68,100,0.1);
+        border-color: rgba(255,68,100,0.6);
+        color: var(--red);
+      }
+
+      @media (max-width: 600px) {
+        #landing-auth-bar { top: 16px; right: 16px; gap: 6px; }
+        .auth-bar-btn { padding: 6px 12px; font-size: 10px; }
+        .auth-modal { padding: 24px 20px; }
+      }
     </style>
   </head>
   <body>
     <!-- ═══════════════════════════════════════════════════════════
          LANDING PAGE
          ═══════════════════════════════════════════════════════════ -->
+    <!-- ═══ AUTH MODAL ═══════════════════════════════════════════════════ -->
+    <div id="auth-modal-overlay">
+      <div class="auth-modal-wrap">
+        <button class="auth-close" id="auth-modal-close">✕</button>
+        <div class="auth-modal">
+          <h2 id="auth-modal-title">Login</h2>
+          <p class="auth-subtitle" id="auth-modal-subtitle">Welcome back, XRPL explorer</p>
+          <div class="auth-field">
+            <label for="auth-username">Username</label>
+            <input type="text" id="auth-username" placeholder="your_username" autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label for="auth-password">Password</label>
+            <input type="password" id="auth-password" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div class="auth-error" id="auth-error"></div>
+          <button class="auth-submit" id="auth-submit-btn">Login</button>
+          <div class="auth-switch" id="auth-switch-text">
+            No account? <a id="auth-switch-link">Register here</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div id="landing">
       <div class="landing-scrim"></div>
       <div class="landing-content">
+
+        <!-- Auth bar top-right -->
+        <div id="landing-auth-bar">
+          <!-- filled by JS -->
+        </div>
 
         <!-- Hero -->
         <div class="landing-hero">
@@ -2543,6 +2971,7 @@
           <div class="landing-cta">
             <button class="landing-btn primary" id="landing-start">⬡ Start Exploring</button>
             <button class="landing-btn secondary" id="landing-demo">▶ Guided Demo</button>
+            <a class="landing-btn secondary" href="/classroom.html" style="text-decoration:none">Classrooms</a>
           </div>
         </div>
 
@@ -2657,6 +3086,10 @@
           </div>
         </div>
 
+        <div class="landing-divider"></div>
+
+        <div class="landing-divider"></div>
+
         <!-- Footer -->
         <div class="landing-footer">
           <p>
@@ -2726,22 +3159,25 @@
               <div class="wallet-address" id="address-a">—</div>
               <div class="wallet-balance" id="balance-a">— XRP</div>
             </div>
-            <!-- Send to Bob (pre-filled) -->
+            <!-- Send Payment (editable) -->
             <div class="interact-section">
-              <div class="interact-section-title">Send to Bob</div>
+              <div class="interact-section-title">Send Payment<button class="reset-defaults-btn" id="reset-a" title="Reset to defaults">↺</button></div>
+              <div class="interact-row">
+                <input type="text" id="pay-dest-a" placeholder="Destination (rXXX...)">
+              </div>
               <div class="interact-row">
                 <input type="number" id="pay-amount-a" placeholder="Amount (XRP)" step="0.01" min="0.000001" value="10">
                 <button class="interact-send-btn" id="pay-send-a">Send</button>
               </div>
             </div>
-            <!-- Quick Actions -->
+            <!-- Other Actions (Coming Soon) -->
             <div class="interact-section">
-              <div class="interact-section-title">Quick Actions</div>
+              <div class="interact-section-title">Other Actions</div>
               <div class="interact-quick-grid">
-                <button class="interact-quick-btn" id="iq-self-a" title="Self-payment">🔄 Self</button>
-                <button class="interact-quick-btn" id="iq-acct-a" title="AccountSet">⚙️ AcctSet</button>
-                <button class="interact-quick-btn" id="iq-escrow-a" title="Escrow to Bob">🔒 Escrow</button>
-                <button class="interact-quick-btn" id="iq-trust-a" title="TrustSet">🤝 Trust</button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">⚙️ AcctSet<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">🔒 Escrow<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">🤝 Trust<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">📊 DEX<span class="soon-badge">Soon</span></button>
               </div>
             </div>
             <!-- TX Log -->
@@ -2764,22 +3200,25 @@
               <div class="wallet-address" id="address-b">—</div>
               <div class="wallet-balance" id="balance-b">— XRP</div>
             </div>
-            <!-- Send to Alice (pre-filled) -->
+            <!-- Send Payment (editable) -->
             <div class="interact-section">
-              <div class="interact-section-title">Send to Alice</div>
+              <div class="interact-section-title">Send Payment<button class="reset-defaults-btn" id="reset-b" title="Reset to defaults">↺</button></div>
+              <div class="interact-row">
+                <input type="text" id="pay-dest-b" placeholder="Destination (rXXX...)">
+              </div>
               <div class="interact-row">
                 <input type="number" id="pay-amount-b" placeholder="Amount (XRP)" step="0.01" min="0.000001" value="10">
                 <button class="interact-send-btn" id="pay-send-b">Send</button>
               </div>
             </div>
-            <!-- Quick Actions -->
+            <!-- Other Actions (Coming Soon) -->
             <div class="interact-section">
-              <div class="interact-section-title">Quick Actions</div>
+              <div class="interact-section-title">Other Actions</div>
               <div class="interact-quick-grid">
-                <button class="interact-quick-btn" id="iq-self-b" title="Self-payment">🔄 Self</button>
-                <button class="interact-quick-btn" id="iq-acct-b" title="AccountSet">⚙️ AcctSet</button>
-                <button class="interact-quick-btn" id="iq-escrow-b" title="Escrow to Alice">🔒 Escrow</button>
-                <button class="interact-quick-btn" id="iq-trust-b" title="TrustSet">🤝 Trust</button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">⚙️ AcctSet<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">🔒 Escrow<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">🤝 Trust<span class="soon-badge">Soon</span></button>
+                <button class="interact-quick-btn coming-soon" disabled title="Coming soon">📊 DEX<span class="soon-badge">Soon</span></button>
               </div>
             </div>
             <!-- TX Log -->
@@ -2989,5 +3428,107 @@
     </div>
 
     <script type="module" src="/src/main.js"></script>
+    <script type="module">
+      import { api } from '/src/api.js';
+
+      /* ─── Auth Modal ─────────────────────────────────────────────────── */
+      const overlay   = document.getElementById('auth-modal-overlay');
+      const closeBtn  = document.getElementById('auth-modal-close');
+      const title     = document.getElementById('auth-modal-title');
+      const subtitle  = document.getElementById('auth-modal-subtitle');
+      const usernameI = document.getElementById('auth-username');
+      const passwordI = document.getElementById('auth-password');
+      const errorEl   = document.getElementById('auth-error');
+      const submitBtn = document.getElementById('auth-submit-btn');
+      const switchTxt = document.getElementById('auth-switch-text');
+      const switchLnk = document.getElementById('auth-switch-link');
+
+      let _mode = 'login'; // 'login' | 'register'
+
+      function openModal(mode) {
+        _mode = mode || 'login';
+        title.textContent      = _mode === 'login' ? 'Login' : 'Register';
+        subtitle.textContent   = _mode === 'login' ? 'Welcome back, XRPL explorer' : 'Join the XRPL Visualizer community';
+        submitBtn.textContent  = _mode === 'login' ? 'Login' : 'Create Account';
+        switchTxt.innerHTML    = _mode === 'login'
+          ? 'No account? <a id="auth-switch-link">Register here</a>'
+          : 'Already have one? <a id="auth-switch-link">Login</a>';
+        document.getElementById('auth-switch-link').addEventListener('click', () => openModal(_mode === 'login' ? 'register' : 'login'));
+        errorEl.textContent = '';
+        usernameI.value = '';
+        passwordI.value = '';
+        overlay.classList.add('open');
+        usernameI.focus();
+      }
+
+      function closeModal() { overlay.classList.remove('open'); }
+
+      closeBtn.addEventListener('click', closeModal);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+
+      submitBtn.addEventListener('click', async () => {
+        const u = usernameI.value.trim();
+        const p = passwordI.value.trim();
+        if (!u || !p) { errorEl.textContent = 'Please fill all fields'; return; }
+        submitBtn.disabled = true;
+        errorEl.textContent = '';
+        try {
+          if (_mode === 'login') {
+            await api.login(u, p);
+          } else {
+            await api.register(u, p);
+          }
+          closeModal();
+          renderAuthBar();
+        } catch (err) {
+          errorEl.textContent = err.message;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      [usernameI, passwordI].forEach(el =>
+        el.addEventListener('keydown', e => { if (e.key === 'Enter') submitBtn.click(); })
+      );
+
+      switchLnk.addEventListener('click', () => openModal('register'));
+
+      /* ─── Auth Bar ───────────────────────────────────────────────────── */
+      function renderAuthBar() {
+        const bar = document.getElementById('landing-auth-bar');
+        if (!bar) return;
+        if (api.isLoggedIn) {
+          bar.innerHTML = `
+            <div class="auth-bar-user">
+              <span>👤 ${api.currentUser.username}</span>
+              <button class="auth-bar-logout" id="auth-logout-btn">Logout</button>
+            </div>`;
+          document.getElementById('auth-logout-btn').addEventListener('click', () => {
+            api.logout();
+            renderAuthBar();
+
+          });
+        } else {
+          bar.innerHTML = `
+            <button class="auth-bar-btn login"    id="auth-login-btn">Login</button>
+            <button class="auth-bar-btn register" id="auth-register-btn">Register</button>`;
+          document.getElementById('auth-login-btn').addEventListener('click', () => openModal('login'));
+          document.getElementById('auth-register-btn').addEventListener('click', () => openModal('register'));
+        }
+      }
+
+      /* ─── Classroom Section ──────────────────────────────────────────── */
+      let _showCreateForm = false;
+      let _showJoinForm   = false;
+
+
+      /* ─── Init ───────────────────────────────────────────────────────── */
+      renderAuthBar();
+
+      // Re-render when auth state changes (e.g. quest system logs user in)
+      window.addEventListener('auth-change', () => {
+        renderAuthBar();
+      });
+    </script>
   </body>
 </html>

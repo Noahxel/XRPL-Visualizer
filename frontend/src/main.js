@@ -6,6 +6,7 @@ import { CityView } from "./city-view.js";
 import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
+import { api } from "./api.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
@@ -409,6 +410,51 @@ function hasActiveFilters() {
   return filters.txTypes.size < TOTAL_TX_TYPES || filters.currency !== "";
 }
 
+/* ── TX type descriptions & example JSONs for info bubbles ── */
+const TX_TYPE_INFO = {
+  Payment: { desc: "Transfer XRP or issued tokens from one account to another.", example: '{\n  "TransactionType": "Payment",\n  "Account": "rSender...",\n  "Destination": "rReceiver...",\n  "Amount": "1000000",\n  "Fee": "12"\n}' },
+  OfferCreate: { desc: "Place an order on the XRPL decentralized exchange (DEX) to trade currencies.", example: '{\n  "TransactionType": "OfferCreate",\n  "TakerPays": {"currency":"USD","value":"100","issuer":"r..."},\n  "TakerGets": "50000000"\n}' },
+  OfferCancel: { desc: "Cancel an existing DEX order previously placed with OfferCreate.", example: '{\n  "TransactionType": "OfferCancel",\n  "OfferSequence": 7\n}' },
+  TrustSet: { desc: "Create or modify a trust line, allowing the account to hold issued tokens.", example: '{\n  "TransactionType": "TrustSet",\n  "LimitAmount": {"currency":"USD","value":"1000","issuer":"r..."}\n}' },
+  AccountSet: { desc: "Modify properties and flags of the sending account (domain, email hash, etc.).", example: '{\n  "TransactionType": "AccountSet",\n  "SetFlag": 8,\n  "Domain": "6578616D706C65"\n}' },
+  EscrowCreate: { desc: "Lock XRP in escrow, to be released when conditions are met.", example: '{\n  "TransactionType": "EscrowCreate",\n  "Destination": "rReceiver...",\n  "Amount": "10000000",\n  "FinishAfter": 533257958\n}' },
+  EscrowFinish: { desc: "Complete an escrow and deliver the locked XRP to the destination.", example: '{\n  "TransactionType": "EscrowFinish",\n  "Owner": "rOwner...",\n  "OfferSequence": 7\n}' },
+  EscrowCancel: { desc: "Cancel an expired escrow and return the XRP to the creator.", example: '{\n  "TransactionType": "EscrowCancel",\n  "Owner": "rOwner...",\n  "OfferSequence": 7\n}' },
+  NFTokenMint: { desc: "Mint a new Non-Fungible Token (NFT) on the XRPL.", example: '{\n  "TransactionType": "NFTokenMint",\n  "NFTokenTaxon": 0,\n  "TransferFee": 5000,\n  "Flags": 8\n}' },
+  NFTokenBurn: { desc: "Permanently destroy an NFT owned by the account.", example: '{\n  "TransactionType": "NFTokenBurn",\n  "NFTokenID": "000100001E..."\n}' },
+  NFTokenCreateOffer: { desc: "Create a buy or sell offer for an NFT.", example: '{\n  "TransactionType": "NFTokenCreateOffer",\n  "NFTokenID": "000100001E...",\n  "Amount": "1000000"\n}' },
+  NFTokenAcceptOffer: { desc: "Accept an existing buy or sell offer for an NFT.", example: '{\n  "TransactionType": "NFTokenAcceptOffer",\n  "NFTokenSellOffer": "AAB092..."\n}' },
+  SetRegularKey: { desc: "Assign or remove a regular key pair for signing future transactions.", example: '{\n  "TransactionType": "SetRegularKey",\n  "RegularKey": "rRegular..."\n}' },
+  SignerListSet: { desc: "Set up multi-signing by defining a list of signers and quorum.", example: '{\n  "TransactionType": "SignerListSet",\n  "SignerQuorum": 2,\n  "SignerEntries": [...]\n}' },
+  AccountDelete: { desc: "Delete an account from the ledger and send remaining XRP to a destination.", example: '{\n  "TransactionType": "AccountDelete",\n  "Destination": "rDest..."\n}' },
+  EnableAmendment: { desc: "Validator vote for or against a protocol amendment (pseudo-transaction).", example: '{\n  "TransactionType": "EnableAmendment",\n  "Amendment": "42426C4D4F1...",\n  "Flags": 65536\n}' },
+  SetFee: { desc: "Record a new base transaction fee set by validators (pseudo-transaction).", example: '{\n  "TransactionType": "SetFee",\n  "BaseFee": "A",\n  "ReferenceFeeUnits": 10\n}' },
+  UNLModify: { desc: "Modify the Unique Node List for negative UNL management (pseudo-transaction).", example: '{\n  "TransactionType": "UNLModify",\n  "UNLModifyDisabling": 1\n}' },
+  CheckCreate: { desc: "Create a check that the destination can cash later.", example: '{\n  "TransactionType": "CheckCreate",\n  "Destination": "rDest...",\n  "SendMax": "10000000"\n}' },
+  CheckCash: { desc: "Redeem a check, receiving up to the specified amount.", example: '{\n  "TransactionType": "CheckCash",\n  "CheckID": "49647F0D748DC...",\n  "Amount": "10000000"\n}' },
+  DepositPreauth: { desc: "Pre-authorize an account to deliver payments to this account.", example: '{\n  "TransactionType": "DepositPreauth",\n  "Authorize": "rAuthorized..."\n}' },
+  AMMCreate: { desc: "Create an Automated Market Maker (AMM) instance for a token pair.", example: '{\n  "TransactionType": "AMMCreate",\n  "Amount": "10000000",\n  "Amount2": {"currency":"USD","value":"100","issuer":"r..."}\n}' },
+  AMMDeposit: { desc: "Deposit assets into an existing AMM pool.", example: '{\n  "TransactionType": "AMMDeposit",\n  "Asset": {"currency":"XRP"},\n  "Amount": "5000000"\n}' },
+  AMMWithdraw: { desc: "Withdraw assets from an AMM pool.", example: '{\n  "TransactionType": "AMMWithdraw",\n  "Asset": {"currency":"XRP"},\n  "Amount": "5000000"\n}' },
+  Clawback: { desc: "Claw back issued tokens from a holder (issuer only).", example: '{\n  "TransactionType": "Clawback",\n  "Amount": {"currency":"USD","value":"50","issuer":"r..."}\n}' },
+};
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function formatTxValue(key, val) {
+  if (val === undefined || val === null) return String(val);
+  if (typeof val === "object") {
+    if (val.currency) return `${val.value} ${val.currency}`;
+    return JSON.stringify(val, null, 1);
+  }
+  if ((key === "Amount" || key === "DeliverMax" || key === "Fee" || key === "SendMax") && /^\d+$/.test(val)) {
+    return `${(parseInt(val) / 1e6).toFixed(6)} XRP (${val} drops)`;
+  }
+  return String(val);
+}
+
 setOnBlockClick((data) => {
   blockTitle.textContent = `LEDGER #${data.ledger_index}`;
 
@@ -433,7 +479,11 @@ setOnBlockClick((data) => {
     for (const [type, count] of Object.entries(typeSummary)) {
       const color = TX_COLORS[type] || DEFAULT_COLOR;
       const hex = "#" + color.getHexString();
-      out += `<div class="field" style="color:${hex}">  ${type}: ${count}</div>`;
+      const info = TX_TYPE_INFO[type];
+      const infoBubble = info
+        ? `<span class="tx-type-info-btn">ⓘ<span class="tx-type-tooltip"><div class="tooltip-title">${escapeHtml(type)}</div><div class="tooltip-desc">${escapeHtml(info.desc)}</div><div class="tooltip-json-label">EXAMPLE JSON</div><pre>${escapeHtml(info.example)}</pre></span></span>`
+        : "";
+      out += `<div class="field" style="color:${hex}">  ${escapeHtml(type)}: ${count} ${infoBubble}</div>`;
     }
     const shown = txs.slice(0, limit);
     for (const tx of shown) {
@@ -441,10 +491,32 @@ setOnBlockClick((data) => {
       const hex = "#" + color.getHexString();
       const shortHash = tx.hash.substring(0, 12) + "...";
       const shortAccount = tx.account.substring(0, 10) + "...";
-      out += `<div class="tx-item" style="border-color:${hex}">
-        <div><span class="label">Type:</span> <span style="color:${hex}">${tx.type}</span></div>
-        <div><span class="label">Hash:</span> ${shortHash}</div>
-        <div><span class="label">Account:</span> ${shortAccount}</div>
+      const ownClass = tx.ownTag ? " own-tx" : "";
+      const ownLabel = tx.ownTag === "alice"
+        ? '<span class="own-label alice-own">Alice</span>'
+        : tx.ownTag === "bob"
+        ? '<span class="own-label bob-own">Bob</span>'
+        : "";
+
+      // Build detail rows from raw TX JSON
+      const skipKeys = new Set(["TransactionType", "hash", "Hash"]);
+      let detailRows = "";
+      if (tx.raw) {
+        for (const [k, v] of Object.entries(tx.raw)) {
+          if (skipKeys.has(k)) continue;
+          const isAmount = ["Amount", "DeliverMax", "Fee", "SendMax", "TakerPays", "TakerGets"].includes(k);
+          const valClass = isAmount ? " amount-val" : "";
+          const formatted = formatTxValue(k, v);
+          detailRows += `<div class="tx-detail-row"><span class="detail-key">${escapeHtml(k)}</span><span class="detail-val${valClass}">${escapeHtml(formatted)}</span></div>`;
+        }
+      }
+
+      out += `<div class="tx-item${ownClass}" style="border-color:${hex}">
+        <span class="tx-expand-arrow">▸</span>
+        <div><span class="label">Type:</span> <span style="color:${hex}">${escapeHtml(tx.type)}</span>${ownLabel}</div>
+        <div><span class="label">Hash:</span> ${escapeHtml(shortHash)}</div>
+        <div><span class="label">Account:</span> ${escapeHtml(shortAccount)}</div>
+        <div class="tx-detail">${detailRows}</div>
       </div>`;
     }
     if (txs.length > limit) {
@@ -462,6 +534,12 @@ setOnBlockClick((data) => {
   }
 
   blockContent.innerHTML = html;
+
+  // Click-to-expand individual TX items
+  blockContent.querySelectorAll(".tx-item").forEach((item) => {
+    item.addEventListener("click", () => item.classList.toggle("expanded"));
+  });
+
   blockPanel.classList.add("visible");
   notifyQuestEvent("block-click", data);
 
@@ -979,8 +1057,9 @@ xrplClient.on("transaction", (tx) => {
   const inner = tx.tx_json || tx.transaction || tx;
   const txType = inner.TransactionType || "Payment";
   const isOwn = interact.isOwnTx(tx);
+  const ownTag = interact.getOwnTag(tx);
   txLasers.fire(blockchainRing.headWorldPos, txType, tx, isOwn);
-  ledgerBlocks.addTransaction(tx);
+  ledgerBlocks.addTransaction(tx, ownTag);
   notifyQuestEvent("transaction", tx);
 });
 
@@ -1106,7 +1185,7 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 });
 
 // ========= QUEST SYSTEM =========
-initQuestSystem();
+initQuestSystem(api);
 
 // ========= INTERACT PANEL (Dual Profiles) =========
 const interact = new XRPLInteract();
@@ -1133,6 +1212,13 @@ function wireProfile(profile, suffix) {
   const addressEl = document.getElementById(`address-${suffix}`);
   const balanceEl = document.getElementById(`balance-${suffix}`);
   const txLogEl   = document.getElementById(`tx-log-${suffix}`);
+  const destInput = document.getElementById(`pay-dest-${suffix}`);
+  const amtInput  = document.getElementById(`pay-amount-${suffix}`);
+  const resetBtn  = document.getElementById(`reset-${suffix}`);
+
+  // Store defaults after wallet is ready
+  let defaultDest = "";
+  const defaultAmount = "10";
 
   profile.on("status", (msg) => {
     statusTxt.textContent = msg;
@@ -1144,6 +1230,10 @@ function wireProfile(profile, suffix) {
   profile.on("wallet-ready", ({ address, balance }) => {
     addressEl.textContent = address;
     balanceEl.textContent = `${balance} XRP`;
+    // Pre-fill destination with the other profile's address
+    const other = interact.otherProfile(profile);
+    defaultDest = other.address;
+    destInput.value = defaultDest;
   });
 
   profile.on("balance", (bal) => {
@@ -1151,7 +1241,6 @@ function wireProfile(profile, suffix) {
   });
 
   profile.on("tx-update", (entry) => {
-    // Clear placeholder
     const empty = txLogEl.querySelector(".tx-log-empty");
     if (empty) empty.remove();
     const existingId = `tx-${suffix}-${entry.time}`;
@@ -1170,28 +1259,18 @@ function wireProfile(profile, suffix) {
     txLogEl.prepend(el);
   });
 
-  // Send to other profile (pre-filled destination)
-  document.getElementById(`pay-send-${suffix}`).addEventListener("click", async () => {
-    const amount = document.getElementById(`pay-amount-${suffix}`).value.trim();
-    if (!amount) return;
-    const other = interact.otherProfile(profile);
-    try { await interact.sendPayment(profile, other.address, amount); } catch {}
+  // Reset to defaults
+  resetBtn.addEventListener("click", () => {
+    destInput.value = defaultDest;
+    amtInput.value = defaultAmount;
   });
 
-  // Quick actions
-  document.getElementById(`iq-self-${suffix}`).addEventListener("click", async () => {
-    try { await interact.selfPayment(profile, "1"); } catch {}
-  });
-  document.getElementById(`iq-acct-${suffix}`).addEventListener("click", async () => {
-    try { await interact.setAccountFlag(profile, 8); } catch {}
-  });
-  document.getElementById(`iq-escrow-${suffix}`).addEventListener("click", async () => {
-    const other = interact.otherProfile(profile);
-    try { await interact.createEscrow(profile, other.address, "5", 60); } catch {}
-  });
-  document.getElementById(`iq-trust-${suffix}`).addEventListener("click", async () => {
-    const other = interact.otherProfile(profile);
-    try { await interact.setTrustLine(profile, "USD", other.address, "1000000"); } catch {}
+  // Send payment (uses the editable dest field)
+  document.getElementById(`pay-send-${suffix}`).addEventListener("click", async () => {
+    const dest = destInput.value.trim();
+    const amount = amtInput.value.trim();
+    if (!dest || !amount) return;
+    try { await interact.sendPayment(profile, dest, amount); } catch {}
   });
 }
 
