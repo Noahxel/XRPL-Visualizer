@@ -39,28 +39,6 @@ const ARC_SEGMENTS = 32; // segments per arc curve
 const ARC_ALTITUDE = 1.04; // height of arc above Earth surface (radius 1)
 const TAIL_LENGTH = 0.35; // fraction of the arc visible as a fading tail
 
-const BASE_DOT_SIZE = 0.006;
-const MIN_SCALE = 0.4;
-const MAX_SCALE = 3.0;
-
-/** Extract raw drops from a transaction object */
-function extractDrops(tx) {
-  const inner = tx?.tx_json || tx?.transaction || tx || {};
-  const amount = inner.Amount || inner.DeliverMax || inner.TakerGets || inner.TakerPays;
-  if (typeof amount === "string") return Math.max(1, parseInt(amount, 10));
-  if (amount?.value) return Math.max(1, parseFloat(amount.value) * 1_000_000);
-  return 50_000; // default ~0.05 XRP for non-amount tx types
-}
-
-/** Map raw drops to a visual scale in [MIN_SCALE, MAX_SCALE] (log scale) */
-function dropsToScale(drops) {
-  const minLog = 0; // log10(1)
-  const maxLog = 12; // log10(1e12) = 1M XRP
-  const log = Math.log10(Math.max(1, drops));
-  const t = Math.min(1, Math.max(0, (log - minLog) / (maxLog - minLog)));
-  return MIN_SCALE + t * (MAX_SCALE - MIN_SCALE);
-}
-
 // Reusable vectors
 const _v1 = new THREE.Vector3();
 const _v2 = new THREE.Vector3();
@@ -139,25 +117,20 @@ export class TransactionLasers {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      depthTest: true,
     });
 
     const mesh = new THREE.Line(geometry, material);
-    mesh.renderOrder = 2;
     this.scene.add(mesh);
 
     // Head dot
-    const dotGeom = new THREE.SphereGeometry(BASE_DOT_SIZE, 6, 6);
+    const dotGeom = new THREE.SphereGeometry(0.006, 6, 6);
     const dotMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
       opacity: 1,
       blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      depthTest: true,
     });
     const dot = new THREE.Mesh(dotGeom, dotMat);
-    dot.renderOrder = 3;
     dot.visible = false;
     this.scene.add(dot);
 
@@ -170,28 +143,16 @@ export class TransactionLasers {
       lifetime: LASER_LIFETIME,
       originNorm: new THREE.Vector3(),
       targetNorm: new THREE.Vector3(),
-      scale: 1,        // visual scale based on tx amount
-      brightness: 1,   // alpha multiplier
-      tailLength: TAIL_LENGTH,
-      txRaw: null,     // stored for click inspection
+      txRaw: null,
+      position: new THREE.Vector3(),
     };
   }
 
-  fire(targetWorldPos, txType, txRaw) {
+  fire(targetWorldPos, txType, txRaw = null) {
     const laser = this.pool.pop();
     if (!laser) return;
 
     const color = TX_COLORS[txType] || DEFAULT_COLOR;
-
-    // Derive visual scale from transaction amount
-    const drops = extractDrops(txRaw);
-    const scale = dropsToScale(drops);
-    const t = (scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE); // 0..1
-
-    // Brightness: dim for micro-txs, full for large ones
-    const brightness = 0.25 + 0.75 * t;
-    // Tail length: short for small, long for large
-    const tailLength = 0.15 + 0.35 * t;
 
     // Random point on Earth surface
     const theta = Math.random() * Math.PI * 2;
@@ -208,18 +169,11 @@ export class TransactionLasers {
 
     laser.age = 0;
     laser.lifetime = LASER_LIFETIME;
-    laser.scale = scale;
-    laser.brightness = brightness;
-    laser.tailLength = tailLength;
-    laser.txRaw = txRaw || null;
+    laser.txRaw = txRaw;
     laser.material.uniforms.color.value.copy(color);
     laser.dotMat.color.copy(color);
     laser.mesh.visible = true;
     laser.dot.visible = true;
-
-    // Dot size reflects scale — bigger transactions = clearly larger dot
-    const dotScale = 0.56 + t * 1.12; // 0.56x to 1.68x base size (+40% min, -40% max)
-    laser.dot.scale.setScalar(dotScale);
 
     // Reset geometry
     laser.mesh.geometry.setDrawRange(0, 0);
@@ -241,8 +195,7 @@ export class TransactionLasers {
         laser.targetNorm.copy(liveTarget).normalize();
       }
 
-      // Retire immediately when head reaches target
-      if (t >= 0.7) {
+      if (t >= 1) {
         laser.mesh.visible = false;
         laser.dot.visible = false;
         this.pool.push(laser);
@@ -253,12 +206,13 @@ export class TransactionLasers {
       const posAttr = laser.mesh.geometry.getAttribute("position");
       const alphaAttr = laser.mesh.geometry.getAttribute("alpha");
 
-      // Head position along the arc: 0 -> 1 over the first 70% of lifetime
-      const headT = t / 0.7;
-      // Tail start — per-laser tail length
-      const tailT = Math.max(0, headT - laser.tailLength);
+      // Head position along the arc: 0 -> 1 over lifetime
+      const headT = Math.min(t / 0.7, 1); // head reaches target at 70% of lifetime
+      // Tail start
+      const tailT = Math.max(0, headT - TAIL_LENGTH);
 
-      const globalFade = 1;
+      // Fade out after head arrives
+      const globalFade = t > 0.7 ? 1 - (t - 0.7) / 0.3 : 1;
 
       let count = 0;
       for (let s = 0; s < ARC_SEGMENTS; s++) {
@@ -269,8 +223,8 @@ export class TransactionLasers {
         arcPoint(laser.originNorm, laser.targetNorm, arcT, ARC_ALTITUDE, _v1);
         posAttr.setXYZ(s, _v1.x, _v1.y, _v1.z);
 
-        // Alpha: fade from 0 at tail to 1 at head, modulated by brightness
-        const segAlpha = segT * segT * globalFade * laser.brightness;
+        // Alpha: fade from 0 at tail to 1 at head
+        const segAlpha = segT * segT * globalFade;
         alphaAttr.setX(s, segAlpha);
         count++;
       }
@@ -282,26 +236,22 @@ export class TransactionLasers {
       // Head dot at the leading point
       arcPoint(laser.originNorm, laser.targetNorm, headT, ARC_ALTITUDE, _v1);
       laser.dot.position.copy(_v1);
-      laser.dot.visible = true;
-      laser.dotMat.opacity = 1;
+      laser.position.copy(_v1); // keep world pos for raycasting
+      laser.dot.visible = globalFade > 0.1;
+      laser.dotMat.opacity = globalFade;
     }
   }
 
-  /** Return { txRaw, position } of a laser whose head dot is hovered, or null */
+  /** Return the active laser whose head dot is closest to the ray (for hover) */
   getClickedLaser(raycaster) {
-    let closest = null;
-    let closestPos = null;
-    let closestDist = 0.05; // max pick distance in world units
+    let best = null;
+    let bestDist = 0.08; // threshold
     for (const laser of this.active) {
       if (!laser.dot.visible) continue;
-      const dist = raycaster.ray.distanceToPoint(laser.dot.position);
-      if (dist < closestDist) {
-        closestDist = dist;
-        closest = laser.txRaw;
-        closestPos = laser.dot.position.clone();
-      }
+      const d = raycaster.ray.distanceToPoint(laser.position);
+      if (d < bestDist) { bestDist = d; best = laser; }
     }
-    return closest ? { txRaw: closest, position: closestPos } : null;
+    return best;
   }
 }
 

@@ -5,6 +5,7 @@ import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
+import { api } from "./api.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
@@ -1104,4 +1105,4 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 });
 
 // ========= QUEST SYSTEM =========
-initQuestSystem();
+initQuestSystem(api);
