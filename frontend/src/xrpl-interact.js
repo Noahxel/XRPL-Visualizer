@@ -241,4 +241,14 @@ export class XRPLInteract {
       inner.Account === addrB || inner.Destination === addrB
     );
   }
+
+  /** Return "alice" or "bob" if the tx involves that profile, or null */
+  getOwnTag(txRaw) {
+    const inner = txRaw?.tx_json || txRaw?.transaction || txRaw || {};
+    const addrA = this.profileA.address;
+    const addrB = this.profileB.address;
+    if (addrA && (inner.Account === addrA || inner.Destination === addrA)) return "alice";
+    if (addrB && (inner.Account === addrB || inner.Destination === addrB)) return "bob";
+    return null;
+  }
 }

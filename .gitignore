@@ -1,4 +1,26 @@
+# Dependencies
 node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build output
 dist/
+frontend/dist/
+
+# Env files — never commit secrets
+.env
+frontend/.env
+backend/.env
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+
+# Vite cache
+.vite/
+
+# Misc
 .DS_Store
 package-lock.json
+*.log
