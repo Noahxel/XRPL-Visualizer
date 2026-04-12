@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: xrpl-visualizer-api
+    runtime: node
+    rootDir: backend
+    buildCommand: bun install
+    startCommand: bun src/index.js
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: JWT_SECRET
+        generateValue: true   # Render auto-generates a secure random value
+      - key: DB_PATH
+        value: /data/xrpl.db
+    disk:
+      name: sqlite-data
+      mountPath: /data
+      sizeGB: 1
