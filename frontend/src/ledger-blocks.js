@@ -26,14 +26,13 @@ export class LedgerBlocks {
 
   /** Accumulate a transaction for the current pending block */
   addTransaction(tx) {
-    const inner = tx.tx_json || tx.transaction || tx;
     this.pendingTxs.push({
-      type: inner.TransactionType || "Unknown",
-      hash: tx.hash || inner.hash || inner.Hash || "--",
-      account: inner.Account || "--",
-      destination: inner.Destination || "--",
-      amount: inner.Amount || inner.DeliverMax || "--",
-      fee: inner.Fee || "--",
+      type: tx.transaction?.TransactionType || "Unknown",
+      hash: tx.transaction?.hash || tx.transaction?.Hash || "--",
+      account: tx.transaction?.Account || "--",
+      destination: tx.transaction?.Destination || "--",
+      amount: tx.transaction?.Amount || "--",
+      fee: tx.transaction?.Fee || "--",
     });
   }
 
