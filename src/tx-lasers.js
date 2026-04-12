@@ -174,10 +174,12 @@ export class TransactionLasers {
       brightness: 1,   // alpha multiplier
       tailLength: TAIL_LENGTH,
       txRaw: null,     // stored for click inspection
+      isOwn: false,    // true if this is the user's own transaction
+      ownPulse: 0,     // pulse phase for own-tx glow
     };
   }
 
-  fire(targetWorldPos, txType, txRaw) {
+  fire(targetWorldPos, txType, txRaw, isOwn = false) {
     const laser = this.pool.pop();
     if (!laser) return;
 
@@ -212,8 +214,20 @@ export class TransactionLasers {
     laser.brightness = brightness;
     laser.tailLength = tailLength;
     laser.txRaw = txRaw || null;
-    laser.material.uniforms.color.value.copy(color);
-    laser.dotMat.color.copy(color);
+    laser.isOwn = isOwn;
+    laser.ownPulse = 0;
+
+    if (isOwn) {
+      // Own transactions: bright magenta/white override
+      laser.material.uniforms.color.value.set(0xff00ff);
+      laser.dotMat.color.set(0xffffff);
+      laser.brightness = 1;
+      laser.tailLength = 0.5;
+      laser.lifetime = LASER_LIFETIME * 1.4;
+    } else {
+      laser.material.uniforms.color.value.copy(color);
+      laser.dotMat.color.copy(color);
+    }
     laser.mesh.visible = true;
     laser.dot.visible = true;
 
@@ -284,6 +298,19 @@ export class TransactionLasers {
       laser.dot.position.copy(_v1);
       laser.dot.visible = true;
       laser.dotMat.opacity = 1;
+
+      // Own-transaction pulsing glow effect
+      if (laser.isOwn) {
+        laser.ownPulse += delta * 8;
+        const pulse = 0.7 + 0.3 * Math.sin(laser.ownPulse);
+        const dotPulse = 1.2 + 0.6 * Math.sin(laser.ownPulse * 1.3);
+        const baseScale = 0.56 + ((laser.scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE)) * 1.12;
+        laser.dot.scale.setScalar(baseScale * dotPulse);
+        // Cycle between magenta and white
+        const c = laser.material.uniforms.color.value;
+        c.setRGB(1, pulse * 0.3, 1);
+        laser.dotMat.color.setRGB(1, pulse, 1);
+      }
     }
   }
 
