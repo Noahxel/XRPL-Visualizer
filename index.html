@@ -42,6 +42,260 @@
 
       canvas { display: block; }
 
+      /* ═══════════════════════════════════════════════════════════
+         LANDING PAGE
+         ═══════════════════════════════════════════════════════════ */
+      #landing {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        overflow-y: auto;
+        overflow-x: hidden;
+        font-family: var(--font);
+        color: var(--text);
+        pointer-events: all;
+        transition: opacity 0.8s ease;
+      }
+      #landing.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #landing::-webkit-scrollbar { width: 5px; }
+      #landing::-webkit-scrollbar-track { background: transparent; }
+      #landing::-webkit-scrollbar-thumb {
+        background: rgba(0,229,255,0.18);
+        border-radius: 3px;
+      }
+
+      /* Dim scrim so the rotating earth stays subtle */
+      .landing-scrim {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 40%, rgba(0,5,18,0.5) 0%, rgba(0,2,8,0.88) 60%, rgba(0,0,0,0.95) 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* Content wrapper (scrollable) */
+      .landing-content {
+        position: relative;
+        z-index: 1;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 80px 36px 60px;
+      }
+
+      /* Hero */
+      .landing-hero {
+        text-align: center;
+        margin-bottom: 64px;
+      }
+      .landing-logo {
+        font-size: 11px;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        color: var(--mint);
+        margin-bottom: 16px;
+        opacity: 0.6;
+      }
+      .landing-title {
+        font-size: clamp(28px, 5vw, 48px);
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: #fff;
+        line-height: 1.15;
+        margin-bottom: 20px;
+        text-shadow: 0 0 40px rgba(0,229,255,0.2);
+      }
+      .landing-title span {
+        background: linear-gradient(135deg, var(--cyan), var(--mint));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .landing-subtitle {
+        font-size: 14px;
+        color: rgba(180,212,228,0.6);
+        line-height: 1.7;
+        max-width: 560px;
+        margin: 0 auto 36px;
+      }
+
+      /* CTA buttons */
+      .landing-cta {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .landing-btn {
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border: 1px solid;
+        border-radius: 6px;
+        padding: 14px 36px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        backdrop-filter: var(--blur);
+      }
+      .landing-btn.primary {
+        background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(0,255,179,0.12));
+        border-color: rgba(0,255,179,0.45);
+        color: var(--mint);
+        box-shadow: 0 0 30px rgba(0,255,179,0.1);
+      }
+      .landing-btn.primary:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.28), rgba(0,255,179,0.22));
+        border-color: rgba(0,255,179,0.7);
+        box-shadow: 0 0 50px rgba(0,255,179,0.2);
+        transform: translateY(-2px);
+      }
+      .landing-btn.secondary {
+        background: rgba(0,229,255,0.06);
+        border-color: rgba(0,229,255,0.25);
+        color: var(--cyan);
+      }
+      .landing-btn.secondary:hover {
+        background: rgba(0,229,255,0.14);
+        border-color: rgba(0,229,255,0.5);
+        box-shadow: 0 0 30px rgba(0,229,255,0.12);
+        transform: translateY(-2px);
+      }
+
+      /* Divider */
+      .landing-divider {
+        width: 40px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+        margin: 48px auto;
+      }
+
+      /* Section heading */
+      .landing-section-title {
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 32px;
+        opacity: 0.7;
+      }
+
+      /* Feature cards */
+      .landing-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-bottom: 48px;
+      }
+      .landing-card {
+        background: rgba(0,8,20,0.7);
+        border: 1px solid rgba(0,229,255,0.08);
+        border-radius: 6px;
+        padding: 24px 20px;
+        transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+      }
+      .landing-card:hover {
+        border-color: rgba(0,229,255,0.25);
+        box-shadow: 0 4px 30px rgba(0,229,255,0.06);
+        transform: translateY(-3px);
+      }
+      .landing-card-icon {
+        font-size: 24px;
+        margin-bottom: 12px;
+        display: block;
+      }
+      .landing-card h3 {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--mint);
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+      }
+      .landing-card p {
+        font-size: 12px;
+        color: rgba(180,212,228,0.55);
+        line-height: 1.65;
+      }
+
+      /* Info sections (two-column) */
+      .landing-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 48px;
+      }
+      @media (max-width: 600px) {
+        .landing-info { grid-template-columns: 1fr; }
+      }
+      .landing-info-block {
+        background: rgba(0,8,20,0.6);
+        border: 1px solid rgba(0,229,255,0.06);
+        border-radius: 6px;
+        padding: 24px 22px;
+      }
+      .landing-info-block h3 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0,229,255,0.08);
+      }
+      .landing-info-block p,
+      .landing-info-block li {
+        font-size: 12px;
+        color: rgba(180,212,228,0.55);
+        line-height: 1.7;
+      }
+      .landing-info-block ul {
+        list-style: none;
+        padding: 0;
+      }
+      .landing-info-block li::before {
+        content: "▸ ";
+        color: var(--mint);
+        opacity: 0.5;
+      }
+      .landing-info-block li {
+        padding: 3px 0;
+      }
+
+      /* Footer */
+      .landing-footer {
+        text-align: center;
+        padding-top: 32px;
+        margin-top: 16px;
+        border-top: 1px solid rgba(0,229,255,0.06);
+      }
+      .landing-footer p {
+        font-size: 11px;
+        color: rgba(180,212,228,0.3);
+        letter-spacing: 0.5px;
+        line-height: 1.8;
+      }
+      .landing-footer a {
+        color: rgba(0,229,255,0.5);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .landing-footer a:hover {
+        color: var(--cyan);
+      }
+
+      /* Globe UI hidden while landing is visible */
+      .globe-ui-hidden {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.5s ease !important;
+      }
+
       /* ─── Overlay — top-left ─────────────────────────────────── */
       #overlay {
         position: fixed;
@@ -1642,26 +1896,172 @@
     </style>
   </head>
   <body>
-    <div id="overlay">
+    <!-- ═══════════════════════════════════════════════════════════
+         LANDING PAGE
+         ═══════════════════════════════════════════════════════════ -->
+    <div id="landing">
+      <div class="landing-scrim"></div>
+      <div class="landing-content">
+
+        <!-- Hero -->
+        <div class="landing-hero">
+          <div class="landing-logo">XRPL Visualizer</div>
+          <h1 class="landing-title">See the <span>XRP Ledger</span> like never before</h1>
+          <p class="landing-subtitle">
+            A real-time 3D visualization of the XRP Ledger blockchain.
+            Watch transactions fly across the globe, explore ledger blocks as futuristic cities,
+            and understand how XRPL works — whether you're a curious beginner or a seasoned observer.
+          </p>
+          <div class="landing-cta">
+            <button class="landing-btn primary" id="landing-start">⬡ Start Exploring</button>
+            <button class="landing-btn secondary" id="landing-demo">▶ Guided Demo</button>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- Why -->
+        <div class="landing-section-title">Why XRPL Visualizer?</div>
+        <div class="landing-cards">
+          <div class="landing-card">
+            <span class="landing-card-icon">🌍</span>
+            <h3>Real-Time Globe</h3>
+            <p>Transactions appear as glowing arcs on a dark-earth globe. Colorful lasers fire from the surface to the blockchain ring as each TX is validated.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🏙️</span>
+            <h3>City View</h3>
+            <p>Dive inside any ledger block and explore it as a neon city. Buildings represent transactions — taller means higher value. Filter, search, and analyze.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">📊</span>
+            <h3>Analytics</h3>
+            <p>Scatter graphs, TX stats, type breakdowns, and live filters. Understand the flow of value across the network at a glance.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🎓</span>
+            <h3>Learn By Seeing</h3>
+            <p>The interactive demo explains blockchains, XRPL consensus, transaction types, and every feature of the app — step by step.</p>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- What is XRPL / XRP -->
+        <div class="landing-section-title">Understanding XRPL & XRP</div>
+        <div class="landing-info">
+          <div class="landing-info-block">
+            <h3>What is XRPL?</h3>
+            <p>
+              The <strong style="color:var(--mint)">XRP Ledger</strong> is an open-source, decentralized blockchain
+              created in 2012. Unlike Bitcoin's proof-of-work, XRPL uses a unique
+              <strong style="color:var(--cyan)">consensus protocol</strong> where trusted validators agree on
+              each ledger in 3–5 seconds — making it one of the fastest and most energy-efficient blockchains.
+            </p>
+            <p style="margin-top:10px;">
+              It features a built-in <strong style="color:var(--cyan)">decentralized exchange (DEX)</strong>,
+              native NFT support, escrows, payment channels, and automated market makers (AMM) — all at the protocol level.
+            </p>
+          </div>
+          <div class="landing-info-block">
+            <h3>What is XRP?</h3>
+            <p>
+              <strong style="color:var(--mint)">XRP</strong> is the native cryptocurrency of the XRP Ledger.
+              It's used to pay tiny network fees (fractions of a cent), serve as a bridge currency for
+              cross-border payments, and provide liquidity on the DEX.
+            </p>
+            <p style="margin-top:10px;">
+              XRP was not mined — all 100 billion tokens were created at launch. Fees are
+              <strong style="color:var(--cyan)">burned</strong> forever, slowly reducing the total supply.
+              Each transaction costs about 0.000012 XRP.
+            </p>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- How to use -->
+        <div class="landing-section-title">How to Use</div>
+        <div class="landing-info">
+          <div class="landing-info-block">
+            <h3>Globe View</h3>
+            <ul>
+              <li>Watch glowing transaction arcs in real time</li>
+              <li>See ledger blocks form on the equatorial ring</li>
+              <li>Click any block to inspect its transactions</li>
+              <li>Click "Enter City View" to dive inside a block</li>
+              <li>Use filters to focus on specific TX types or currencies</li>
+              <li>Drag to orbit, scroll to zoom, Space to pause</li>
+            </ul>
+          </div>
+          <div class="landing-info-block">
+            <h3>City View</h3>
+            <ul>
+              <li>Each building is a transaction — height = value</li>
+              <li>Hover buildings to preview, click for full details</li>
+              <li>Scatter graph, stats, and filters in the sidebar</li>
+              <li>Navigate between blocks with ◀ ▶ arrows</li>
+              <li>Search any ledger by number or date</li>
+              <li>Press Escape or "Back" to return to the globe</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- Benefits -->
+        <div class="landing-section-title">Benefits</div>
+        <div class="landing-cards">
+          <div class="landing-card">
+            <span class="landing-card-icon">👁️</span>
+            <h3>Visual Understanding</h3>
+            <p>Transform abstract blockchain data into intuitive 3D visuals. See patterns that numbers alone can't reveal.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">⚡</span>
+            <h3>Real-Time Data</h3>
+            <p>Connected directly to the XRPL WebSocket. Every transaction and ledger close appears within seconds.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🔍</span>
+            <h3>Deep Exploration</h3>
+            <p>From the global view down to individual transaction details. Filters, history search, and per-block analytics.</p>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="landing-footer">
+          <p>
+            Built with Three.js & XRPL WebSocket — Open source on GitHub<br>
+            <a href="mailto:nicolas.poupon@epitech.eu">nicolas.poupon@epitech.eu</a>
+            &nbsp;·&nbsp;
+            <a href="mailto:noah.leveve@epitech.eu">noah.leveve@epitech.eu</a>
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="overlay" class="globe-ui-hidden">
       <h1>XRPL Visualizer <span class="planet-info-icon" data-planet-info="app">ⓘ</span></h1>
       <div id="info">Initializing...</div>
     </div>
 
-    <div id="xrpl-status">
+    <div id="xrpl-status" class="globe-ui-hidden">
       <div>XRPL <span id="net-label" class="net-label">MAINNET</span> <span class="planet-info-icon" data-planet-info="network">ⓘ</span></div>
       <div id="ledger-status" class="disconnected">DISCONNECTED</div>
       <div id="ledger-index">--</div>
       <div id="tx-count">TX: -- <span class="planet-info-icon" data-planet-info="tx-count">ⓘ</span></div>
     </div>
 
-    <div id="filter-tags"></div>
+    <div id="filter-tags" class="globe-ui-hidden"></div>
 
     <button id="lock-btn" class="ui-btn">Re-lock Camera</button>
 
-    <button id="pause-btn" class="ui-btn" title="Pause/Resume (Space)">⏸</button>
-    <button id="history-btn" class="ui-btn">History</button>
-    <button id="filter-btn" class="ui-btn">⚙ Filters</button>
-    <button id="demo-btn" title="Interactive guided tour">▶ Demo</button>
+    <button id="pause-btn" class="ui-btn globe-ui-hidden" title="Pause/Resume (Space)">⏸</button>
+    <button id="history-btn" class="ui-btn globe-ui-hidden">History</button>
+    <button id="filter-btn" class="ui-btn globe-ui-hidden">⚙ Filters</button>
+    <button id="demo-btn" class="globe-ui-hidden" title="Interactive guided tour">▶ Demo</button>
 
     <!-- Planet-view info bubble (shared tooltip for globe UI ⓘ icons) -->
     <div id="planet-info-bubble"></div>

@@ -24,7 +24,7 @@ export function createScene() {
     0.1,
     1000,
   );
-  camera.position.set(0, 0, 3);
+  camera.position.set(0, 0.5, 8);
 
   // Controls
   const controls = new OrbitControls(camera, renderer.domElement);
@@ -240,11 +240,9 @@ export function createScene() {
 
     const delta = paused ? 0 : rawDelta;
 
-    // Earth rotation only when camera is locked (following the head)
-    if (cameraLocked) {
-      earth.rotation.y += delta * 0.05;
-      atmosphere.rotation.y += delta * 0.05;
-    }
+    // Earth always rotates gently
+    earth.rotation.y += delta * 0.05;
+    atmosphere.rotation.y += delta * 0.05;
 
     // Update blockchain ring drawing
     blockchainRing.update(delta);
@@ -294,6 +292,7 @@ export function createScene() {
     ledgerBlocks,
     controls,
     lockCamera,
+    setCameraLocked: (v) => { cameraLocked = v; },
     animate,
     setPaused: (v) => {
       paused = v;
