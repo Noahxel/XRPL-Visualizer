@@ -17,10 +17,10 @@ backend/.env
 *.db-shm
 *.db-wal
 
+# Vite cache
+.vite/
+
 # Misc
 .DS_Store
 package-lock.json
 *.log
-
-backend/.env
-frontend/.env
