@@ -1908,6 +1908,214 @@
         margin-top: 3px;
         flex-shrink: 0;
       }
+
+      /* ═══════════════════════════════════════════════════════════
+         RESPONSIVE — Tablet (≤ 768px)
+         ═══════════════════════════════════════════════════════════ */
+      @media (max-width: 768px) {
+        /* Landing */
+        .landing-content { padding: 48px 20px 40px; }
+        .landing-hero { margin-bottom: 40px; }
+        .landing-subtitle { font-size: 13px; }
+        .landing-btn { padding: 12px 24px; font-size: 12px; }
+        .landing-cards { grid-template-columns: 1fr 1fr; gap: 12px; }
+        .landing-card { padding: 18px 16px; }
+        .landing-info { grid-template-columns: 1fr; }
+        .landing-info-block { padding: 18px 16px; }
+
+        /* Globe UI — top panels */
+        #overlay { min-width: auto; padding: 10px 14px; }
+        #overlay h1 { font-size: 12px; letter-spacing: 2px; margin-bottom: 6px; padding-bottom: 6px; }
+        #xrpl-status { min-width: auto; padding: 10px 14px; font-size: 11px; }
+        #filter-tags { top: 110px; max-width: 200px; }
+
+        /* Bottom buttons — right-aligned */
+        #filter-btn { right: 130px; left: auto; transform: none; bottom: 24px; }
+        #history-btn { right: 68px; left: auto; transform: none; bottom: 24px; }
+        #pause-btn { right: 24px; left: auto; transform: none; bottom: 24px; }
+        #demo-btn { font-size: 11px; padding: 0 16px; height: 36px; }
+        #lock-btn { bottom: 72px; }
+
+        /* Panels */
+        .side-panel { max-width: 90vw; }
+        #block-panel { max-width: 280px; }
+        #tx-panel { max-width: 250px; }
+        #filter-panel { width: 260px; right: 24px; left: auto; transform: none; bottom: 72px; }
+        #filter-panel.visible { transform: none; }
+        #history-modal { width: min(600px, 95vw); }
+
+        /* City View — top bar wraps search to own line */
+        #city-top-bar { right: 14px; flex-wrap: wrap; gap: 6px; }
+        #city-search-wrap { width: 100%; order: 10; margin-left: 0; }
+        #city-search-input { flex: 1; width: auto; min-width: 80px; }
+        #city-search-input:focus { width: auto; }
+
+        /* City sidebar → bottom sheet */
+        #city-sidebar {
+          position: fixed;
+          top: auto; right: 0; bottom: 0; left: 0;
+          width: 100%;
+          max-height: 45vh;
+          flex-direction: column;
+          border-radius: 12px 12px 0 0;
+          overflow-y: auto;
+          padding: 4px;
+        }
+        #city-scatter-section .city-panel-body { min-height: 140px; }
+
+        /* City popup — above sidebar */
+        #city-popup { max-width: 90vw; min-width: auto; left: 50%; bottom: auto; top: 45%; transform: translateX(-50%) translateY(-50%); z-index: 35; }
+        #city-popup.visible { transform: translateX(-50%) translateY(-50%); }
+
+        #city-ledger-info { font-size: 10px; }
+
+        /* Demo card */
+        #demo-card { width: min(560px, 95vw); }
+        #demo-content { padding: 14px 18px 10px; }
+        #demo-title { font-size: 15px; }
+        #demo-body { font-size: 12px; }
+        .demo-pillars { flex-direction: column; gap: 6px; }
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         RESPONSIVE — Phone (≤ 480px)
+         ═══════════════════════════════════════════════════════════ */
+      @media (max-width: 480px) {
+        /* ── Landing ── */
+        .landing-content { padding: 32px 14px 32px; }
+        .landing-hero { margin-bottom: 28px; }
+        .landing-logo { font-size: 9px; letter-spacing: 4px; }
+        .landing-subtitle { font-size: 12px; }
+        .landing-btn { padding: 10px 18px; font-size: 11px; letter-spacing: 1.5px; }
+        .landing-divider { margin: 28px auto; }
+        .landing-section-title { font-size: 10px; letter-spacing: 3px; margin-bottom: 20px; }
+        .landing-cards { grid-template-columns: 1fr; gap: 10px; }
+        .landing-card { padding: 16px 14px; }
+        .landing-card h3 { font-size: 12px; }
+        .landing-card p { font-size: 11px; }
+        .landing-info-block { padding: 16px 14px; }
+        .landing-footer p { font-size: 10px; }
+
+        /* ── Globe View — top panels ── */
+        #overlay {
+          top: 8px; left: 8px;
+          padding: 6px 10px;
+          max-width: 50vw;
+        }
+        #overlay h1 { font-size: 10px; letter-spacing: 1px; margin-bottom: 4px; padding-bottom: 4px; }
+        #overlay #info { font-size: 9px; }
+
+        #xrpl-status {
+          top: 8px; right: 8px;
+          padding: 6px 10px;
+          font-size: 9px; line-height: 1.4;
+          max-width: 44vw;
+        }
+        .net-label { font-size: 9px !important; }
+
+        #filter-tags { top: 76px; right: 8px; max-width: 44vw; gap: 2px; }
+        .filter-tag { font-size: 8px; padding: 2px 5px; }
+
+        /* ── Globe View — bottom buttons ──
+           Row 1 (bottom:8px):  [Filters] ... [History] [⏸]
+           Row 2 (bottom:42px): [Quest]   ... [▶ Demo]
+           Lock camera floats above */
+        #filter-btn {
+          left: 8px; right: auto; transform: none;
+          bottom: 8px;
+          font-size: 9px; height: 28px; padding: 0 7px; letter-spacing: 1px;
+        }
+        #history-btn {
+          right: 40px; left: auto; transform: none;
+          bottom: 8px;
+          font-size: 9px; height: 28px; padding: 0 7px; letter-spacing: 1px;
+        }
+        #pause-btn {
+          right: 8px; left: auto; transform: none;
+          bottom: 8px;
+          width: 28px; height: 28px; font-size: 12px;
+        }
+        #demo-btn {
+          right: 8px; left: auto; transform: none;
+          bottom: 42px;
+          font-size: 9px; padding: 0 10px; height: 28px; letter-spacing: 1px;
+        }
+        #demo-btn:hover { transform: none; }
+        #lock-btn {
+          bottom: 78px;
+          font-size: 9px; height: 28px; padding: 0 10px;
+        }
+
+        /* ── Globe View — panels ── */
+        .side-panel { max-width: 94vw; font-size: 11px; padding: 10px 10px; }
+        #block-panel {
+          left: 3vw; right: 3vw; max-width: none;
+          top: auto; bottom: 44px;
+          transform: translateY(8px);
+          font-size: 10px; padding: 10px 12px; max-height: 50vh;
+        }
+        #block-panel.visible { transform: translateY(0); }
+        #tx-panel { max-width: 75vw; font-size: 10px; padding: 8px 10px; }
+        #filter-panel {
+          left: 3vw; right: 3vw; width: auto;
+          bottom: 44px; transform: translateY(8px);
+          font-size: 11px; padding: 10px 12px;
+        }
+        #filter-panel.visible { transform: translateY(0); }
+        #history-modal { width: 96vw; max-height: 90vh; font-size: 11px; }
+
+        /* ── City View — top bar ── */
+        #city-top-bar { top: 6px; left: 6px; right: 6px; gap: 3px; }
+        #city-back-btn { font-size: 9px; height: 26px; padding: 0 6px; letter-spacing: 0.5px; gap: 3px; }
+        .city-nav-arrow { height: 26px; width: 26px; font-size: 10px; }
+        #city-block-title { font-size: 9px !important; letter-spacing: 0.5px !important; }
+        #city-block-time { font-size: 7px !important; }
+        #city-ledger-info { font-size: 8px; padding: 3px 6px; max-width: 46vw; white-space: normal; }
+
+        /* City search — full width row */
+        #city-search-wrap { width: 100%; order: 10; margin-left: 0; gap: 3px; }
+        #city-search-input { flex: 1; width: auto; min-width: 40px; font-size: 9px; padding: 4px 6px; }
+        #city-search-input:focus { width: auto; }
+        #city-search-go { font-size: 8px; height: 24px; padding: 0 6px; letter-spacing: 1px; }
+        #city-search-status { font-size: 8px; }
+
+        /* ── City sidebar bottom sheet ── */
+        #city-sidebar { max-height: 38vh; padding: 2px; gap: 2px; }
+        #city-scatter-section .city-panel-body { min-height: 110px; padding: 2px 4px 4px; }
+        .city-panel-header { padding: 5px 8px; }
+        .city-panel-title { font-size: 8px; letter-spacing: 0.5px; }
+        .city-panel-toggle { font-size: 12px; }
+        .city-panel-body { padding: 3px 5px 5px; font-size: 10px; line-height: 1.4; }
+
+        /* City popup — centered above sidebar */
+        #city-popup {
+          left: 3vw; right: 3vw;
+          bottom: auto; top: 35%;
+          max-width: none; min-width: auto;
+          transform: translateY(-50%);
+          z-index: 35; font-size: 11px; padding: 12px 12px;
+        }
+        #city-popup.visible { transform: translateY(-50%); }
+
+        #city-axis-legend { font-size: 8px; gap: 6px; padding: 4px 8px; }
+        .cf-amount-row input { width: 55px; font-size: 10px; }
+
+        /* ── Demo overlay ── */
+        #demo-card { width: 96vw; }
+        #demo-content { padding: 10px 14px 8px; }
+        #demo-title { font-size: 14px; letter-spacing: 1px; }
+        #demo-body { font-size: 11px; max-height: 35vh; }
+        #demo-header { padding: 10px 14px 0; }
+        #demo-section-tag { font-size: 8px; padding: 2px 7px; }
+        #demo-exit { font-size: 9px; }
+        #demo-footer { padding: 8px 14px 12px; }
+        #demo-counter { font-size: 10px; }
+        .demo-nav-btn { height: 30px; min-width: 36px; padding: 0 10px; font-size: 11px; }
+        .demo-pillars { flex-direction: column; gap: 4px; }
+        .demo-pillar { padding: 8px 10px; font-size: 10px; }
+        .demo-tx-grid { grid-template-columns: 1fr; }
+        .demo-legend-mini { font-size: 10px; gap: 6px 10px; }
+      }
     </style>
   </head>
   <body>

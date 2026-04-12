@@ -261,9 +261,12 @@ setOnLaserHover((txRaw, screenX, screenY) => {
   `;
   txContent.innerHTML = html;
 
-  // Position above the transaction with offset
-  txPanel.style.left = screenX + "px";
-  txPanel.style.top = (screenY - 16) + "px";
+  // Position above the transaction with offset, clamped to viewport
+  const panelW = 280;
+  const clampedX = Math.max(panelW / 2 + 4, Math.min(screenX, window.innerWidth - panelW / 2 - 4));
+  const clampedY = Math.max(60, screenY - 16);
+  txPanel.style.left = clampedX + "px";
+  txPanel.style.top = clampedY + "px";
   txPanel.classList.add("visible");
 });
 
@@ -947,6 +950,10 @@ xrplClient.on("disconnected", () => {
 xrplClient.on("ledger", (ledger) => {
   ledgerIndexEl.textContent = `LEDGER #${ledger.ledger_index}`;
   txCountEl.textContent = `TX: ${ledger.txn_count ?? "--"}`;
+
+  // The initial server_info emit has no txn_count — skip block creation for it
+  // so it doesn't steal pending transactions from the first real ledger close.
+  if (ledger.txn_count == null) return;
 
   // Notify tutorial of new ledger
   notifyLedger();

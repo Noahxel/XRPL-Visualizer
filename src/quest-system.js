@@ -497,6 +497,32 @@ _css.textContent = `
 @keyframes toastOut {
   to { transform: translate(-50%, -60%) scale(0.9); opacity: 0; }
 }
+
+/* ─── Quest Mobile Responsive ──────────────────────────────────────── */
+@media (max-width: 768px) {
+  #quest-panel { width: min(380px, 92vw); left: 50%; transform: translateX(-50%) translateY(10px); }
+  #quest-panel.visible { transform: translateX(-50%) translateY(0); }
+  #quest-levelup { width: 280px; right: 50%; transform: translateX(50%); }
+  .quest-toast { font-size: 12px; padding: 10px 20px; }
+}
+@media (max-width: 480px) {
+  #quest-btn { font-size: 9px; height: 28px; padding: 0 8px; letter-spacing: 1px; left: 8px; bottom: 42px; }
+  #quest-btn .qb-level { font-size: 8px; padding: 1px 4px; }
+  #quest-panel { width: 94vw; left: 3vw; bottom: 76px; max-height: 55vh; font-size: 11px; transform: translateY(10px); }
+  #quest-panel.visible { transform: translateY(0); }
+  .qp-header { padding: 10px 14px 8px; }
+  .qp-header h3 { font-size: 11px; letter-spacing: 2px; }
+  .qp-card { padding: 12px 14px; }
+  .qp-quest-title { font-size: 14px; }
+  .qp-quest-desc { font-size: 11px; }
+  .qp-option { padding: 8px 10px; font-size: 11px; }
+  .qp-question { font-size: 12px; }
+  #quest-levelup { width: 260px; bottom: 70px; }
+  .lu-level { font-size: 26px; }
+  .lu-title { font-size: 12px; }
+  .lu-card { padding: 12px 14px; }
+  .quest-toast { font-size: 11px; padding: 8px 16px; letter-spacing: 1.5px; }
+}
 `;
 document.head.appendChild(_css);
 
