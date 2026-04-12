@@ -7,6 +7,7 @@ import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
 import { api } from "./api.js";
+import "./landing-auth.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
