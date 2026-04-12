@@ -25,7 +25,7 @@ export class LedgerBlocks {
   }
 
   /** Accumulate a transaction for the current pending block */
-  addTransaction(tx) {
+  addTransaction(tx, ownTag) {
     const inner = tx.tx_json || tx.transaction || tx;
     this.pendingTxs.push({
       type: inner.TransactionType || "Unknown",
@@ -34,6 +34,8 @@ export class LedgerBlocks {
       destination: inner.Destination || "--",
       amount: inner.Amount || inner.DeliverMax || "--",
       fee: inner.Fee || "--",
+      ownTag: ownTag || null,  // "alice" | "bob" | null
+      raw: inner,              // full transaction JSON for detail view
     });
   }
 
