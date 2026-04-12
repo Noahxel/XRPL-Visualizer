@@ -287,9 +287,10 @@ export class TransactionLasers {
     }
   }
 
-  /** Return the txRaw of a laser whose head dot is clicked, or null */
+  /** Return { txRaw, position } of a laser whose head dot is hovered, or null */
   getClickedLaser(raycaster) {
     let closest = null;
+    let closestPos = null;
     let closestDist = 0.05; // max pick distance in world units
     for (const laser of this.active) {
       if (!laser.dot.visible) continue;
@@ -297,9 +298,10 @@ export class TransactionLasers {
       if (dist < closestDist) {
         closestDist = dist;
         closest = laser.txRaw;
+        closestPos = laser.dot.position.clone();
       }
     }
-    return closest;
+    return closest ? { txRaw: closest, position: closestPos } : null;
   }
 }
 

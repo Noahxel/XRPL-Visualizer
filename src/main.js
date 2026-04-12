@@ -1,22 +1,161 @@
+import * as THREE from "three";
 import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
+import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
+import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
 const cityOverlay = document.getElementById("city-overlay");
 const cityView    = new CityView(cityCanvas, cityOverlay);
 
-// Back button
-document.getElementById("city-back-btn").addEventListener("click", () => {
+/* ═══════════════════════════════════════════════════════════════════════════
+   CITY TRANSITION — zoom into / out of Earth surface
+   ═══════════════════════════════════════════════════════════════════════════ */
+const RIPPLE_EPOCH = 946684800;
+const transitionOverlay = document.getElementById("city-transition");
+const transitionText    = transitionOverlay.querySelector(".transition-text");
+let _currentCityBlock   = null;      // currently displayed block data
+let _savedCamPos        = null;      // camera position before entering city
+let _savedCamTarget     = null;      // controls target before entering city
+let _cityTransitioning  = false;
+
+function rippleTimeToDate(t) {
+  return new Date((t + RIPPLE_EPOCH) * 1000);
+}
+
+function formatBlockTime(closeTime) {
+  if (!closeTime) return "";
+  const d = (typeof closeTime === "number" && closeTime < 1e12)
+    ? rippleTimeToDate(closeTime)
+    : new Date(closeTime);
+  if (isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/** Animate camera with custom easing */
+function tweenCamera(cam, ctrl, toPos, toLook, duration, easing = "easeInOutCubic") {
+  return new Promise((resolve) => {
+    const from = cam.position.clone();
+    const fromTarget = ctrl.target.clone();
+    const start = performance.now();
+    function ease(raw) {
+      if (easing === "easeInCubic") return raw * raw * raw;
+      if (easing === "easeOutCubic") return 1 - Math.pow(1 - raw, 3);
+      // easeInOutCubic
+      return raw < 0.5
+        ? 4 * raw * raw * raw
+        : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+    }
+    function tick() {
+      const raw = Math.min(1, (performance.now() - start) / duration);
+      const t = ease(raw);
+      cam.position.lerpVectors(from, toPos, t);
+      ctrl.target.lerpVectors(fromTarget, toLook, t);
+      ctrl.update();
+      if (raw < 1) requestAnimationFrame(tick);
+      else resolve();
+    }
+    tick();
+  });
+}
+
+/** Open city view with a cinematic dive-into-earth transition */
+async function enterCity(blockData, globeCamera, globeControls) {
+  if (_cityTransitioning) return;
+  _cityTransitioning = true;
+  _currentCityBlock = blockData;
+
+  // Save camera state for later restoration
+  _savedCamPos    = globeCamera.position.clone();
+  _savedCamTarget = globeControls.target.clone();
+
+  // Direction from Earth center towards camera
+  const camDir = globeCamera.position.clone().normalize();
+
+  // Phase 1: Gentle approach — zoom from current pos to close orbit (1000ms)
+  const approachPos = camDir.clone().multiplyScalar(1.6);
+  const approachLook = camDir.clone().multiplyScalar(0.5);
+  transitionText.textContent = `LEDGER #${blockData.ledger_index}`;
+  await tweenCamera(globeCamera, globeControls, approachPos, approachLook, 1000, "easeInOutCubic");
+
+  // Phase 2: Accelerating dive into surface (700ms) — camera rushes towards earth
+  const surfacePos = camDir.clone().multiplyScalar(1.01);
+  const surfaceLook = new THREE.Vector3(0, 0, 0);
+  transitionOverlay.classList.add("active");
+  await tweenCamera(globeCamera, globeControls, surfacePos, surfaceLook, 700, "easeInCubic");
+
+  // Phase 3: Open city while fully obscured
+  await new Promise(r => setTimeout(r, 300));
+  updateCityInfo(blockData);
+  cityView.open(blockData);
+  notifyQuestEvent("city-open", { txCount: blockData.txn_count });
+  notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
+
+  // Phase 4: Fade out overlay — city's own dive animation takes over
+  await new Promise(r => setTimeout(r, 200));
+  transitionOverlay.classList.remove("active");
+  _cityTransitioning = false;
+}
+
+/** Close city view with a dramatic pull-out transition */
+async function exitCity(globeCamera, globeControls) {
+  if (_cityTransitioning || !cityView.active) return;
+  _cityTransitioning = true;
+
+  // Phase 1: Flash transition overlay
+  transitionText.textContent = "RETURNING TO GLOBE";
+  transitionOverlay.classList.add("active");
+  await new Promise(r => setTimeout(r, 400));
+
+  // Phase 2: Close city behind overlay
   cityView.close();
+  notifyQuestEvent("city-close");
+
+  // Phase 3: Position camera right at earth's surface
+  const restorePos = _savedCamPos || new THREE.Vector3(0, 0, 3);
+  const restoreTarget = _savedCamTarget || new THREE.Vector3(0, 0, 0);
+  const surfaceDir = restorePos.clone().normalize();
+  globeCamera.position.copy(surfaceDir.clone().multiplyScalar(1.01));
+  globeControls.target.set(0, 0, 0);
+  globeControls.update();
+
+  // Fade out overlay
+  await new Promise(r => setTimeout(r, 100));
+  transitionOverlay.classList.remove("active");
+
+  // Phase 4: Pull camera out from surface to original pos (1200ms) — decelerating zoom out
+  await tweenCamera(globeCamera, globeControls, restorePos, restoreTarget, 1200, "easeOutCubic");
+  _cityTransitioning = false;
+}
+
+function updateCityInfo(blockData) {
+  const cityInfoEl = document.getElementById("city-ledger-info");
+  const cityTimeEl = document.getElementById("city-block-time");
+  if (cityInfoEl) {
+    cityInfoEl.innerHTML = `
+      <div style="color:var(--cyan);font-weight:700;letter-spacing:2px;margin-bottom:4px;">LEDGER #${blockData.ledger_index}</div>
+      <div>${blockData.txn_count} transactions</div>
+      <div style="color:var(--text-dim);font-size:11px;">${blockData.dominantType}</div>
+    `;
+  }
+  if (cityTimeEl) {
+    cityTimeEl.textContent = formatBlockTime(blockData.close_time);
+  }
+}
+
+// Back button — with transition
+document.getElementById("city-back-btn").addEventListener("click", () => {
+  exitCity(camera, controls);
 });
 
-// Escape to close city
+// Escape to close city — with transition
 window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && cityView.active) {
-    cityView.close();
+    exitCity(camera, controls);
   }
 });
 
@@ -31,12 +170,23 @@ const {
   ledgerBlocks,
   controls,
   lockCamera,
+  setCameraLocked,
   animate,
   setPaused,
   isPaused,
   setOnBlockClick,
   setOnLaserClick,
+  setOnLaserHover,
 } = createScene();
+
+// Globe drag detection for quest system
+let _questDragFired = false;
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (e.buttons > 0 && !_questDragFired) {
+    _questDragFired = true;
+    notifyQuestEvent("globe-drag");
+  }
+});
 
 // Lock button
 document
@@ -50,6 +200,7 @@ pauseBtn.addEventListener("click", () => {
   setPaused(next);
   pauseBtn.textContent = next ? "\u25b6" : "\u23f8";
   pauseBtn.classList.toggle("paused", next);
+  if (next) notifyQuestEvent("pause");
 });
 
 // Spacebar pause/resume
@@ -60,13 +211,10 @@ window.addEventListener("keydown", (e) => {
   }
 });
 
-// TX detail panel (for clicking frozen lasers)
+// TX detail tooltip (hover on flying lasers)
 const txPanel = document.getElementById("tx-panel");
 const txTitle = document.getElementById("tx-title");
 const txContent = document.getElementById("tx-content");
-document.getElementById("tx-panel-close").addEventListener("click", () => {
-  txPanel.classList.remove("visible");
-});
 
 function formatAmount(amount) {
   if (!amount) return "--";
@@ -80,7 +228,11 @@ function formatAmount(amount) {
   return JSON.stringify(amount);
 }
 
-setOnLaserClick((txRaw) => {
+setOnLaserHover((txRaw, screenX, screenY) => {
+  if (!txRaw) {
+    txPanel.classList.remove("visible");
+    return;
+  }
   const inner = txRaw.tx_json || txRaw.transaction || txRaw;
   const txType = inner.TransactionType || "Unknown";
   const color = TX_COLORS[txType] || DEFAULT_COLOR;
@@ -94,29 +246,27 @@ setOnLaserClick((txRaw) => {
   const feeXRP =
     fee !== "--" ? (parseInt(fee, 10) / 1_000_000).toFixed(6) + " XRP" : "--";
 
-  txTitle.textContent = "TRANSACTION";
+  txTitle.textContent = txType;
+  txTitle.style.color = hex;
   let html = `
-    <div class="field"><span class="label">Type:</span> <span style="color:${hex}">${txType}</span></div>
-    <div class="field"><span class="label">Hash:</span> ${hash.substring(0, 20)}...</div>
-    <div class="field"><span class="label">Account:</span> ${account.substring(0, 20)}...</div>
+    <div class="field"><span class="label">Hash:</span> ${hash.substring(0, 16)}...</div>
+    <div class="field"><span class="label">Account:</span> ${account.substring(0, 16)}...</div>
   `;
   if (dest !== "--") {
-    html += `<div class="field"><span class="label">Destination:</span> ${dest.substring(0, 20)}...</div>`;
+    html += `<div class="field"><span class="label">Dest:</span> ${dest.substring(0, 16)}...</div>`;
   }
   html += `
     <div class="field"><span class="label">Amount:</span> ${formatAmount(amount)}</div>
     <div class="field"><span class="label">Fee:</span> ${feeXRP}</div>
   `;
-  if (inner.TakerGets) {
-    html += `<div class="field"><span class="label">TakerGets:</span> ${formatAmount(inner.TakerGets)}</div>`;
-  }
-  if (inner.TakerPays) {
-    html += `<div class="field"><span class="label">TakerPays:</span> ${formatAmount(inner.TakerPays)}</div>`;
-  }
-  if (txRaw.engine_result) {
-    html += `<div class="field"><span class="label">Result:</span> ${txRaw.engine_result}</div>`;
-  }
   txContent.innerHTML = html;
+
+  // Position above the transaction with offset, clamped to viewport
+  const panelW = 280;
+  const clampedX = Math.max(panelW / 2 + 4, Math.min(screenX, window.innerWidth - panelW / 2 - 4));
+  const clampedY = Math.max(60, screenY - 16);
+  txPanel.style.left = clampedX + "px";
+  txPanel.style.top = clampedY + "px";
   txPanel.classList.add("visible");
 });
 
@@ -151,6 +301,7 @@ document.querySelectorAll(".tx-type-cb").forEach((cb) => {
     if (cb.checked) filters.txTypes.add(cb.value);
     else filters.txTypes.delete(cb.value);
     updateFilterTags();
+    notifyQuestEvent("filter-change", { activeTypes: [...filters.txTypes] });
   });
 });
 
@@ -184,6 +335,7 @@ document.querySelectorAll('input[name="network"]').forEach((radio) => {
     ledgerStatusEl.textContent = "SWITCHING...";
     ledgerStatusEl.className = "disconnected";
     updateFilterTags();
+    notifyQuestEvent("network-change", { network: net });
     await xrplClient.switchNetwork(net);
   });
 });
@@ -310,26 +462,18 @@ setOnBlockClick((data) => {
 
   blockContent.innerHTML = html;
   blockPanel.classList.add("visible");
+  notifyQuestEvent("block-click", data);
 
-  // "Enter City" button inside block panel
+  // "Enter City" button at top of block panel
   const enterBtn = document.createElement("button");
   enterBtn.className = "ui-btn";
-  enterBtn.style.cssText = "margin-top:12px;width:100%;pointer-events:all;";
+  enterBtn.style.cssText = "margin-bottom:10px;width:100%;pointer-events:all;";
   enterBtn.textContent = "\uD83C\uDFD9 ENTER CITY VIEW";
   enterBtn.addEventListener("click", () => {
     blockPanel.classList.remove("visible");
-    // Update city ledger info
-    const cityInfoEl = document.getElementById("city-ledger-info");
-    if (cityInfoEl) {
-      cityInfoEl.innerHTML = `
-        <div style="color:var(--cyan);font-weight:700;letter-spacing:2px;margin-bottom:4px;">LEDGER #${data.ledger_index}</div>
-        <div>${data.txn_count} transactions</div>
-        <div style="color:var(--text-dim);font-size:11px;">${data.dominantType}</div>
-      `;
-    }
-    cityView.open(data);
+    enterCity(data, camera, controls);
   });
-  blockContent.appendChild(enterBtn);
+  blockContent.insertBefore(enterBtn, blockContent.firstChild);
 });
 
 // UI refs
@@ -384,8 +528,132 @@ updateFilterTags();
 // XRPL client - read only
 const xrplClient = new XRPLClient();
 
+/* ═══════════════════════════════════════════════════════════════════════════
+   CITY BLOCK NAVIGATION — prev / next arrows + search
+   ═══════════════════════════════════════════════════════════════════════════ */
+const cityPrevBtn       = document.getElementById("city-prev-block");
+const cityNextBtn       = document.getElementById("city-next-block");
+const citySearchInput   = document.getElementById("city-search-input");
+const citySearchGo      = document.getElementById("city-search-go");
+const citySearchStatus  = document.getElementById("city-search-status");
+
+let _cityNavBusy = false;
+
+/** Convert raw ledger response to the blockData format CityView expects */
+function ledgerToBlockData(ledger) {
+  const txs = (ledger.transactions || []).map((raw) => {
+    const inner = typeof raw === "object" ? (raw.tx_json || raw.tx || raw) : {};
+    const txType = inner.TransactionType || "Payment";
+    return {
+      type:        txType,
+      hash:        raw.hash || inner.hash || inner.Hash || "unknown",
+      account:     inner.Account || "unknown",
+      destination: inner.Destination || "",
+      amount:      inner.Amount || inner.DeliverMax || "--",
+      fee:         inner.Fee || "12",
+    };
+  });
+  const typeCounts = {};
+  for (const tx of txs) typeCounts[tx.type] = (typeCounts[tx.type] || 0) + 1;
+  let dominantType = "Payment", maxC = 0;
+  for (const [t, c] of Object.entries(typeCounts)) { if (c > maxC) { dominantType = t; maxC = c; } }
+
+  return {
+    ledger_index: ledger.ledger_index,
+    txn_count:    txs.length,
+    close_time:   ledger.close_time,
+    transactions: txs,
+    dominantType,
+  };
+}
+
+/** Navigate to an adjacent block */
+async function navigateCityBlock(delta) {
+  if (_cityNavBusy || !_currentCityBlock) return;
+  const targetIdx = _currentCityBlock.ledger_index + delta;
+  if (targetIdx < 1) return;
+  _cityNavBusy = true;
+  const btn = delta < 0 ? cityPrevBtn : cityNextBtn;
+  btn.classList.add("loading");
+  citySearchStatus.textContent = "";
+  try {
+    const ledger = await xrplClient.getLedger(targetIdx);
+    if (!ledger) throw new Error("Ledger not found");
+    const blockData = ledgerToBlockData(ledger);
+    _currentCityBlock = blockData;
+    updateCityInfo(blockData);
+    cityView.close();
+    cityView.open(blockData);
+    notifyQuestEvent("city-nav");
+    notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
+  } catch (err) {
+    console.error("Block nav error:", err);
+    citySearchStatus.textContent = `Ledger #${targetIdx} not available`;
+    setTimeout(() => { citySearchStatus.textContent = ""; }, 3000);
+  }
+  btn.classList.remove("loading");
+  _cityNavBusy = false;
+}
+
+cityPrevBtn.addEventListener("click", () => navigateCityBlock(-1));
+cityNextBtn.addEventListener("click", () => navigateCityBlock(1));
+
+/** Search for a specific block from city view */
+async function citySearch() {
+  const val = citySearchInput.value.trim();
+  if (!val || _cityNavBusy) return;
+  _cityNavBusy = true;
+  citySearchStatus.textContent = "";
+
+  try {
+    let targetIdx;
+    // Pure number → ledger index
+    if (/^\d+$/.test(val)) {
+      targetIdx = parseInt(val, 10);
+    } else {
+      // Try date
+      let dateStr = val;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) dateStr += "T00:00:00";
+      const date = new Date(dateStr);
+      if (isNaN(date.getTime())) {
+        citySearchStatus.textContent = "Invalid format";
+        _cityNavBusy = false;
+        return;
+      }
+      if (date > new Date()) {
+        citySearchStatus.textContent = "Future date";
+        _cityNavBusy = false;
+        return;
+      }
+      citySearchStatus.textContent = "Searching...";
+      targetIdx = await xrplClient.ledgerIndexForDate(date);
+    }
+
+    citySearchStatus.textContent = "Loading...";
+    const ledger = await xrplClient.getLedger(targetIdx);
+    if (!ledger) throw new Error("Not found");
+    const blockData = ledgerToBlockData(ledger);
+    _currentCityBlock = blockData;
+    updateCityInfo(blockData);
+    cityView.close();
+    cityView.open(blockData);
+    notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
+    citySearchStatus.textContent = "";
+    citySearchInput.value = "";
+  } catch (err) {
+    console.error("City search error:", err);
+    citySearchStatus.textContent = "Not found";
+    setTimeout(() => { citySearchStatus.textContent = ""; }, 3000);
+  }
+  _cityNavBusy = false;
+}
+
+citySearchGo.addEventListener("click", citySearch);
+citySearchInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") citySearch();
+});
+
 // ========= HISTORY MODAL =========
-const RIPPLE_EPOCH = 946684800;
 const historyBtn = document.getElementById("history-btn");
 const historyBackdrop = document.getElementById("history-backdrop");
 const historyModal = document.getElementById("history-modal");
@@ -629,7 +897,10 @@ historyGo.addEventListener("click", async () => {
   // Pure number → ledger index
   if (/^\d+$/.test(val)) {
     const idx = parseInt(val, 10);
-    if (idx > 0) await loadLedgersAround(idx, true);
+    if (idx > 0) {
+      await loadLedgersAround(idx, true);
+      notifyQuestEvent("history-search");
+    }
     return;
   }
 
@@ -651,6 +922,7 @@ historyGo.addEventListener("click", async () => {
   try {
     const idx = await xrplClient.ledgerIndexForDate(date);
     await loadLedgersAround(idx, true);
+    notifyQuestEvent("history-search");
   } catch (err) {
     console.error("Date lookup error:", err);
     historyStatus.textContent = "Failed to find ledger for that date";
@@ -679,6 +951,14 @@ xrplClient.on("ledger", (ledger) => {
   ledgerIndexEl.textContent = `LEDGER #${ledger.ledger_index}`;
   txCountEl.textContent = `TX: ${ledger.txn_count ?? "--"}`;
 
+  // The initial server_info emit has no txn_count — skip block creation for it
+  // so it doesn't steal pending transactions from the first real ledger close.
+  if (ledger.txn_count == null) return;
+
+  // Notify tutorial of new ledger
+  notifyLedger();
+  notifyQuestEvent("ledger", ledger);
+
   // Snapshot pending txs now, but delay block creation until all laser
   // animations for this ledger have completed (LASER_LIFETIME = 2000ms + buffer).
   const pendingSnapshot = ledgerBlocks.snapshotPending();
@@ -699,8 +979,129 @@ xrplClient.on("transaction", (tx) => {
   const txType = inner.TransactionType || "Payment";
   txLasers.fire(blockchainRing.headWorldPos, txType, tx);
   ledgerBlocks.addTransaction(tx);
+  notifyQuestEvent("transaction", tx);
 });
 
 // Start
 animate();
 xrplClient.connect();
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LANDING PAGE
+   ═══════════════════════════════════════════════════════════════════════════ */
+const landingEl = document.getElementById("landing");
+let _landingActive = true;
+
+// Disable orbit controls and camera follow while landing is shown
+controls.enabled = false;
+setCameraLocked(false);
+
+/** Reveal all globe UI elements */
+function showGlobeUI() {
+  document.querySelectorAll(".globe-ui-hidden").forEach(el => {
+    el.classList.remove("globe-ui-hidden");
+  });
+}
+
+/** Dismiss landing page + zoom camera into the globe */
+async function dismissLanding() {
+  if (!_landingActive) return;
+  _landingActive = false;
+
+  // Fade out landing
+  landingEl.classList.add("hidden");
+
+  // Zoom camera from far (8) to normal orbit over 2s
+  const targetPos = new THREE.Vector3(0, 0.15, 4.5);
+  const targetLook = new THREE.Vector3(0, 0, 0);
+  controls.enabled = false;
+  await tweenCamera(camera, controls, targetPos, targetLook, 2000, "easeInOutCubic");
+
+  // Enable controls + camera follow + show UI
+  controls.enabled = true;
+  setCameraLocked(true);
+  showGlobeUI();
+
+  // Remove landing from DOM after fade
+  setTimeout(() => { landingEl.remove(); }, 800);
+}
+
+/** Dismiss landing and immediately start the demo */
+async function dismissLandingAndDemo() {
+  if (!_landingActive) return;
+  _landingActive = false;
+
+  landingEl.classList.add("hidden");
+
+  const targetPos = new THREE.Vector3(0, 0.15, 4.5);
+  const targetLook = new THREE.Vector3(0, 0, 0);
+  controls.enabled = false;
+  await tweenCamera(camera, controls, targetPos, targetLook, 1800, "easeInOutCubic");
+
+  controls.enabled = true;
+  setCameraLocked(true);
+  showGlobeUI();
+  setTimeout(() => { landingEl.remove(); }, 800);
+
+  // Start demo tutorial
+  openTutorial();
+}
+
+document.getElementById("landing-start").addEventListener("click", dismissLanding);
+document.getElementById("landing-demo").addEventListener("click", dismissLandingAndDemo);
+
+// ========= PLANET VIEW INFO BUBBLES =========
+const PLANET_INFO = {
+  app: "XRPL Visualizer displays the XRP Ledger in real-time 3D. Watch transactions fly as glowing arcs, see ledger blocks form on the blockchain ring, and dive into City View for a detailed look inside each block.",
+  network: "The XRPL network you're connected to. Mainnet is the real, live blockchain. Testnet and Devnet are testing environments with no real value.",
+  "tx-count": "Number of transactions in the latest closed ledger. The XRPL processes thousands of transactions every few seconds.",
+};
+
+const planetBubble = document.getElementById("planet-info-bubble");
+
+document.addEventListener("mouseenter", (e) => {
+  const icon = e.target.closest("[data-planet-info]");
+  if (!icon || !planetBubble) return;
+  const key = icon.dataset.planetInfo;
+  const text = PLANET_INFO[key];
+  if (!text) return;
+
+  planetBubble.textContent = text;
+  planetBubble.style.display = "block";
+  const r = icon.getBoundingClientRect();
+  let left = r.right + 8;
+  let top = r.top - 4;
+  // If it overflows the right edge, flip left
+  if (left + 260 > window.innerWidth) left = r.left - 268;
+  if (top + 60 > window.innerHeight) top = window.innerHeight - 70;
+  if (top < 8) top = 8;
+  planetBubble.style.left = left + "px";
+  planetBubble.style.top = top + "px";
+}, true);
+
+document.addEventListener("mouseleave", (e) => {
+  if (e.target.closest("[data-planet-info]") && planetBubble) {
+    planetBubble.style.display = "none";
+  }
+}, true);
+
+// ========= DEMO / ONBOARDING =========
+initTutorial({
+  camera,
+  controls,
+  earth,
+  blockchainRing,
+  txLasers,
+  ledgerBlocks,
+  setPaused,
+  isPaused,
+  lockCamera,
+  cityView,
+});
+
+document.getElementById("demo-btn").addEventListener("click", () => {
+  openTutorial();
+});
+
+// ========= QUEST SYSTEM =========
+initQuestSystem();

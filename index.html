@@ -42,6 +42,260 @@
 
       canvas { display: block; }
 
+      /* ═══════════════════════════════════════════════════════════
+         LANDING PAGE
+         ═══════════════════════════════════════════════════════════ */
+      #landing {
+        position: fixed;
+        inset: 0;
+        z-index: 200;
+        overflow-y: auto;
+        overflow-x: hidden;
+        font-family: var(--font);
+        color: var(--text);
+        pointer-events: all;
+        transition: opacity 0.8s ease;
+      }
+      #landing.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #landing::-webkit-scrollbar { width: 5px; }
+      #landing::-webkit-scrollbar-track { background: transparent; }
+      #landing::-webkit-scrollbar-thumb {
+        background: rgba(0,229,255,0.18);
+        border-radius: 3px;
+      }
+
+      /* Dim scrim so the rotating earth stays subtle */
+      .landing-scrim {
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(ellipse at 50% 40%, rgba(0,5,18,0.5) 0%, rgba(0,2,8,0.88) 60%, rgba(0,0,0,0.95) 100%);
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* Content wrapper (scrollable) */
+      .landing-content {
+        position: relative;
+        z-index: 1;
+        max-width: 880px;
+        margin: 0 auto;
+        padding: 80px 36px 60px;
+      }
+
+      /* Hero */
+      .landing-hero {
+        text-align: center;
+        margin-bottom: 64px;
+      }
+      .landing-logo {
+        font-size: 11px;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        color: var(--mint);
+        margin-bottom: 16px;
+        opacity: 0.6;
+      }
+      .landing-title {
+        font-size: clamp(28px, 5vw, 48px);
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: #fff;
+        line-height: 1.15;
+        margin-bottom: 20px;
+        text-shadow: 0 0 40px rgba(0,229,255,0.2);
+      }
+      .landing-title span {
+        background: linear-gradient(135deg, var(--cyan), var(--mint));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .landing-subtitle {
+        font-size: 14px;
+        color: rgba(180,212,228,0.6);
+        line-height: 1.7;
+        max-width: 560px;
+        margin: 0 auto 36px;
+      }
+
+      /* CTA buttons */
+      .landing-cta {
+        display: flex;
+        gap: 14px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+      .landing-btn {
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        border: 1px solid;
+        border-radius: 6px;
+        padding: 14px 36px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        backdrop-filter: var(--blur);
+      }
+      .landing-btn.primary {
+        background: linear-gradient(135deg, rgba(0,229,255,0.15), rgba(0,255,179,0.12));
+        border-color: rgba(0,255,179,0.45);
+        color: var(--mint);
+        box-shadow: 0 0 30px rgba(0,255,179,0.1);
+      }
+      .landing-btn.primary:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.28), rgba(0,255,179,0.22));
+        border-color: rgba(0,255,179,0.7);
+        box-shadow: 0 0 50px rgba(0,255,179,0.2);
+        transform: translateY(-2px);
+      }
+      .landing-btn.secondary {
+        background: rgba(0,229,255,0.06);
+        border-color: rgba(0,229,255,0.25);
+        color: var(--cyan);
+      }
+      .landing-btn.secondary:hover {
+        background: rgba(0,229,255,0.14);
+        border-color: rgba(0,229,255,0.5);
+        box-shadow: 0 0 30px rgba(0,229,255,0.12);
+        transform: translateY(-2px);
+      }
+
+      /* Divider */
+      .landing-divider {
+        width: 40px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(0,229,255,0.3), transparent);
+        margin: 48px auto;
+      }
+
+      /* Section heading */
+      .landing-section-title {
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 32px;
+        opacity: 0.7;
+      }
+
+      /* Feature cards */
+      .landing-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-bottom: 48px;
+      }
+      .landing-card {
+        background: rgba(0,8,20,0.7);
+        border: 1px solid rgba(0,229,255,0.08);
+        border-radius: 6px;
+        padding: 24px 20px;
+        transition: border-color 0.25s, box-shadow 0.25s, transform 0.25s;
+      }
+      .landing-card:hover {
+        border-color: rgba(0,229,255,0.25);
+        box-shadow: 0 4px 30px rgba(0,229,255,0.06);
+        transform: translateY(-3px);
+      }
+      .landing-card-icon {
+        font-size: 24px;
+        margin-bottom: 12px;
+        display: block;
+      }
+      .landing-card h3 {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--mint);
+        letter-spacing: 1px;
+        margin-bottom: 8px;
+      }
+      .landing-card p {
+        font-size: 12px;
+        color: rgba(180,212,228,0.55);
+        line-height: 1.65;
+      }
+
+      /* Info sections (two-column) */
+      .landing-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 20px;
+        margin-bottom: 48px;
+      }
+      @media (max-width: 600px) {
+        .landing-info { grid-template-columns: 1fr; }
+      }
+      .landing-info-block {
+        background: rgba(0,8,20,0.6);
+        border: 1px solid rgba(0,229,255,0.06);
+        border-radius: 6px;
+        padding: 24px 22px;
+      }
+      .landing-info-block h3 {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin-bottom: 12px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0,229,255,0.08);
+      }
+      .landing-info-block p,
+      .landing-info-block li {
+        font-size: 12px;
+        color: rgba(180,212,228,0.55);
+        line-height: 1.7;
+      }
+      .landing-info-block ul {
+        list-style: none;
+        padding: 0;
+      }
+      .landing-info-block li::before {
+        content: "▸ ";
+        color: var(--mint);
+        opacity: 0.5;
+      }
+      .landing-info-block li {
+        padding: 3px 0;
+      }
+
+      /* Footer */
+      .landing-footer {
+        text-align: center;
+        padding-top: 32px;
+        margin-top: 16px;
+        border-top: 1px solid rgba(0,229,255,0.06);
+      }
+      .landing-footer p {
+        font-size: 11px;
+        color: rgba(180,212,228,0.3);
+        letter-spacing: 0.5px;
+        line-height: 1.8;
+      }
+      .landing-footer a {
+        color: rgba(0,229,255,0.5);
+        text-decoration: none;
+        transition: color 0.2s;
+      }
+      .landing-footer a:hover {
+        color: var(--cyan);
+      }
+
+      /* Globe UI hidden while landing is visible */
+      .globe-ui-hidden {
+        opacity: 0 !important;
+        pointer-events: none !important;
+        transition: opacity 0.5s ease !important;
+      }
+
       /* ─── Overlay — top-left ─────────────────────────────────── */
       #overlay {
         position: fixed;
@@ -204,7 +458,7 @@
       #filter-btn {
         position: fixed;
         bottom: 24px;
-        left: 24px;
+        right: 230px;
         z-index: 10;
       }
 
@@ -276,6 +530,10 @@
         opacity: 0;
         transform: translateY(-50%) translateX(10px);
         box-shadow: var(--glow-c);
+        max-width: 300px;
+        max-height: 55vh;
+        font-size: 11px;
+        padding: 14px 16px;
       }
 
       #block-panel.visible {
@@ -285,15 +543,15 @@
       }
 
       #block-panel h2 {
-        font-size: 13px;
+        font-size: 12px;
         color: var(--cyan);
-        margin: 0 0 12px;
+        margin: 0 0 8px;
         letter-spacing: 2px;
-        padding-bottom: 10px;
+        padding-bottom: 8px;
         border-bottom: 1px solid rgba(0, 229, 255, 0.12);
       }
 
-      #block-panel .field { margin-bottom: 4px; }
+      #block-panel .field { margin-bottom: 3px; }
 
       #block-panel .label { color: rgba(0, 229, 255, 0.55); }
 
@@ -311,30 +569,41 @@
         border-radius: 0 2px 2px 0;
       }
 
-      /* ─── TX Panel — left ────────────────────────────────────── */
+      /* ─── TX Panel — floating tooltip ─────────────────────── */
       #tx-panel {
-        left: 20px;
+        position: fixed;
+        z-index: 25;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 11px;
+        padding: 12px 14px;
+        max-width: 280px;
+        backdrop-filter: var(--blur);
+        line-height: 1.5;
+        box-shadow: 0 0 20px rgba(0,229,255,0.08), 0 4px 16px rgba(0,0,0,0.5);
         opacity: 0;
-        transform: translateY(-50%) translateX(-10px);
-        box-shadow: var(--glow-c);
+        pointer-events: none;
+        transform: translateX(-50%) translateY(-100%);
+        transition: opacity 0.15s ease;
       }
 
       #tx-panel.visible {
         opacity: 1;
-        pointer-events: all;
-        transform: translateY(-50%) translateX(0);
       }
 
       #tx-panel h2 {
-        font-size: 13px;
+        font-size: 11px;
         color: var(--cyan);
-        margin: 0 0 12px;
+        margin: 0 0 8px;
         letter-spacing: 2px;
-        padding-bottom: 10px;
+        padding-bottom: 6px;
         border-bottom: 1px solid rgba(0, 229, 255, 0.12);
       }
 
-      #tx-panel .field { margin-bottom: 4px; }
+      #tx-panel .field { margin-bottom: 3px; }
       #tx-panel .label { color: rgba(0, 229, 255, 0.55); }
 
       /* ─── Close Buttons ──────────────────────────────────────── */
@@ -359,7 +628,7 @@
       /* ─── Filter Panel ───────────────────────────────────────── */
       #filter-panel {
         position: fixed;
-        left: 20px;
+        right: 80px;
         bottom: 72px;
         background: var(--bg);
         border: 1px solid var(--border);
@@ -705,6 +974,66 @@
 
       #history-loading.active { display: block; }
 
+      /* ─── City Transition Overlay ─────────────────────────── */
+      #city-transition {
+        position: fixed;
+        inset: 0;
+        z-index: 29;
+        pointer-events: none;
+        opacity: 0;
+        background: radial-gradient(ellipse at center, rgba(0,12,30,0.85) 0%, rgba(0,2,8,1) 70%);
+        transition: opacity 0.5s ease;
+      }
+      #city-transition.active {
+        opacity: 1;
+      }
+      #city-transition .transition-text {
+        position: absolute;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%);
+        font-family: var(--font);
+        font-size: 15px;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        color: var(--cyan);
+        text-shadow: 0 0 30px rgba(0,229,255,0.6), 0 0 60px rgba(0,229,255,0.2);
+        opacity: 0;
+        transition: opacity 0.3s ease 0.15s;
+      }
+      #city-transition.active .transition-text {
+        opacity: 1;
+      }
+      #city-transition .transition-ring {
+        position: absolute;
+        top: 50%; left: 50%;
+        width: 120px; height: 120px;
+        transform: translate(-50%, -50%);
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: 50%;
+        opacity: 0;
+        transition: opacity 0.3s ease 0.1s;
+      }
+      #city-transition.active .transition-ring {
+        opacity: 1;
+        animation: transitionRingSpin 2s linear infinite;
+      }
+      @keyframes transitionRingSpin {
+        from { transform: translate(-50%, -50%) rotate(0deg) scale(0.8); border-color: rgba(0,229,255,0.2); }
+        to   { transform: translate(-50%, -50%) rotate(360deg) scale(1.2); border-color: rgba(0,229,255,0); }
+      }
+      #city-transition .transition-scanline {
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0px,
+          transparent 2px,
+          rgba(0,229,255,0.02) 2px,
+          rgba(0,229,255,0.02) 3px
+        );
+        pointer-events: none;
+      }
+
       /* ─── City View ─────────────────────────────────────────── */
       #city-canvas {
         position: fixed;
@@ -726,12 +1055,13 @@
       /* ── Top bar ──────────────────────────────────────────────── */
       #city-top-bar {
         position: fixed;
-        top: 14px; left: 14px; right: 14px;
+        top: 14px; left: 14px; right: 358px;
         z-index: 32;
         pointer-events: none;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 8px;
+        flex-wrap: wrap;
       }
 
       #city-back-btn {
@@ -759,6 +1089,107 @@
         background: rgba(0, 229, 255, 0.10);
         border-color: var(--border-h);
         box-shadow: var(--glow-c);
+      }
+
+      /* ── City block navigation arrows ────────────────────────── */
+      .city-nav-arrow {
+        pointer-events: all;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        backdrop-filter: var(--blur);
+        border-radius: var(--radius);
+        height: 36px;
+        width: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, opacity 0.2s;
+        flex-shrink: 0;
+      }
+      .city-nav-arrow:hover:not(:disabled) {
+        background: rgba(0, 229, 255, 0.10);
+        border-color: var(--border-h);
+        box-shadow: var(--glow-c);
+      }
+      .city-nav-arrow:disabled {
+        opacity: 0.25;
+        cursor: default;
+      }
+      .city-nav-arrow.loading {
+        opacity: 0.4;
+        pointer-events: none;
+      }
+
+      /* ── City block time display ─────────────────────────────── */
+      #city-block-time {
+        pointer-events: none;
+        font-family: var(--font);
+        font-size: 11px;
+        color: rgba(0, 229, 255, 0.55);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+      }
+
+      /* ── City search bar ─────────────────────────────────────── */
+      #city-search-wrap {
+        pointer-events: all;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        flex-shrink: 1;
+        min-width: 0;
+      }
+      #city-search-input {
+        background: rgba(0, 229, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        color: var(--text);
+        font-family: var(--font);
+        font-size: 11px;
+        padding: 7px 10px;
+        width: 170px;
+        min-width: 100px;
+        outline: none;
+        transition: border-color 0.15s, width 0.25s;
+      }
+      #city-search-input::placeholder { color: var(--text-dim); }
+      #city-search-input:focus {
+        border-color: rgba(0, 229, 255, 0.45);
+        width: 220px;
+      }
+      #city-search-go {
+        pointer-events: all;
+        background: rgba(0, 229, 255, 0.08);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        height: 32px;
+        padding: 0 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.18s, border-color 0.18s;
+      }
+      #city-search-go:hover {
+        background: rgba(0, 229, 255, 0.16);
+        border-color: var(--border-h);
+      }
+      #city-search-status {
+        color: rgba(255, 68, 100, 0.6);
+        font-family: var(--font);
+        font-size: 10px;
+        white-space: nowrap;
+        min-width: 0;
+        pointer-events: none;
       }
 
       #city-ledger-info {
@@ -919,11 +1350,15 @@
         overflow: hidden;
         transition: flex 0.3s ease;
       }
-      #city-scatter-section { flex: 1.4 1 0; }
+      #city-scatter-section { flex: 2.5 1 0; }
       #city-stats-section   { flex: 1 1 0; }
       #city-filter-section  { flex: 1 1 0; }
 
-      .city-panel.minimized { flex: 0 0 auto; }
+      .city-panel.minimized {
+        flex: 0 0 auto;
+        border-color: rgba(0,229,255,0.06);
+        opacity: 0.7;
+      }
 
       .city-panel-header {
         display: flex;
@@ -935,7 +1370,10 @@
         border-bottom: 1px solid rgba(0,229,255,0.08);
         flex-shrink: 0;
       }
-      .city-panel.minimized .city-panel-header { border-bottom: none; }
+      .city-panel.minimized .city-panel-header {
+        border-bottom: none;
+        padding: 6px 14px;
+      }
       .city-panel-title {
         font-family: var(--font);
         font-size: 10px;
@@ -962,6 +1400,8 @@
         line-height: 1.55;
       }
       .city-panel.minimized .city-panel-body { display: none; }
+      .city-panel.minimized .city-panel-title { font-size: 9px; opacity: 0.6; }
+      .city-panel.minimized .city-panel-toggle { font-size: 13px; }
 
       .city-panel-body::-webkit-scrollbar { width: 4px; }
       .city-panel-body::-webkit-scrollbar-track { background: transparent; }
@@ -1137,28 +1577,739 @@
         box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), var(--glow-c);
         pointer-events: none;
       }
+
+      /* ─── Planet Info Bubble (globe-view tooltip) ────────────── */
+      #planet-info-bubble {
+        position: fixed;
+        z-index: 9999;
+        display: none;
+        max-width: 260px;
+        background: rgba(0, 8, 20, 0.95);
+        border: 1px solid rgba(0, 229, 255, 0.25);
+        border-radius: 4px;
+        padding: 10px 13px;
+        font-family: var(--font);
+        font-size: 11px;
+        color: var(--text);
+        line-height: 1.55;
+        backdrop-filter: blur(12px);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5), var(--glow-c);
+        pointer-events: none;
+      }
+
+      .planet-info-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px; height: 18px;
+        font-size: 12px;
+        color: rgba(0, 229, 255, 0.35);
+        cursor: help;
+        transition: color 0.15s;
+        border-radius: 50%;
+        pointer-events: all;
+      }
+      .planet-info-icon:hover { color: var(--cyan); }
+
+      /* ─── Demo / Onboarding Button ──────────────────────────── */
+      #demo-btn {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 10;
+        background: linear-gradient(135deg, rgba(0,229,255,0.12), rgba(0,255,179,0.10));
+        border: 1px solid rgba(0,255,179,0.35);
+        color: var(--mint);
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        backdrop-filter: var(--blur);
+        border-radius: var(--radius);
+        height: 40px;
+        padding: 0 24px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.25s ease;
+        box-shadow: 0 0 20px rgba(0,255,179,0.1);
+        animation: demoPulse 2.5s ease-in-out infinite;
+      }
+      #demo-btn:hover {
+        background: linear-gradient(135deg, rgba(0,229,255,0.22), rgba(0,255,179,0.18));
+        border-color: rgba(0,255,179,0.65);
+        box-shadow: 0 0 30px rgba(0,255,179,0.2);
+        transform: translateX(-50%) scale(1.03);
+      }
+      @keyframes demoPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(0,255,179,0.1); }
+        50% { box-shadow: 0 0 32px rgba(0,255,179,0.25); }
+      }
+
+      /* ─── Demo Highlight (pulsing border on existing buttons) ── */
+      .demo-highlight {
+        animation: demoHighlightPulse 1.2s ease-in-out infinite !important;
+        border-color: rgba(0,255,179,0.6) !important;
+        box-shadow: 0 0 20px rgba(0,255,179,0.25), inset 0 0 10px rgba(0,255,179,0.05) !important;
+      }
+      @keyframes demoHighlightPulse {
+        0%, 100% { box-shadow: 0 0 20px rgba(0,255,179,0.15); }
+        50% { box-shadow: 0 0 35px rgba(0,255,179,0.4), inset 0 0 15px rgba(0,255,179,0.08); }
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         DEMO / ONBOARDING OVERLAY
+         ═══════════════════════════════════════════════════════════ */
+      #demo-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding-bottom: 32px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+      #demo-overlay.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* Dim scrim behind the panel */
+      #demo-overlay::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse at center bottom, rgba(0,0,0,0.25) 0%, rgba(0,0,0,0.6) 100%);
+        pointer-events: none;
+      }
+
+      /* The dialog card */
+      #demo-card {
+        position: relative;
+        width: min(640px, 92vw);
+        background: rgba(0, 5, 18, 0.95);
+        border: 1px solid rgba(0, 255, 179, 0.22);
+        border-radius: 8px;
+        backdrop-filter: blur(24px);
+        box-shadow: 0 0 60px rgba(0, 255, 179, 0.08), 0 8px 40px rgba(0,0,0,0.5);
+        overflow: hidden;
+        font-family: var(--font);
+        color: var(--text);
+      }
+
+      /* Progress bar at top */
+      #demo-progress {
+        height: 3px;
+        background: rgba(0,255,179,0.08);
+        overflow: hidden;
+      }
+      #demo-progress-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--cyan), var(--mint));
+        transition: width 0.4s ease;
+      }
+
+      /* Header row */
+      #demo-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px 0;
+      }
+
+      #demo-section-tag {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        color: var(--mint);
+        background: rgba(0,255,179,0.08);
+        border: 1px solid rgba(0,255,179,0.15);
+        border-radius: 3px;
+        padding: 3px 10px;
+      }
+
+      #demo-exit {
+        background: none;
+        border: 1px solid rgba(255,68,100,0.2);
+        color: rgba(255,68,100,0.5);
+        font-family: var(--font);
+        font-size: 10px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        cursor: pointer;
+        border-radius: 3px;
+        padding: 3px 10px;
+        transition: all 0.2s ease;
+      }
+      #demo-exit:hover {
+        color: var(--red);
+        border-color: rgba(255,68,100,0.45);
+        background: rgba(255,68,100,0.06);
+      }
+
+      /* Body content */
+      #demo-content {
+        padding: 16px 24px 12px;
+      }
+
+      #demo-title {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 1.5px;
+        margin: 0 0 12px;
+        text-shadow: 0 0 14px rgba(0,229,255,0.3);
+      }
+
+      #demo-body {
+        font-size: 13px;
+        line-height: 1.7;
+        color: var(--text);
+        max-height: 45vh;
+        overflow-y: auto;
+      }
+      #demo-body::-webkit-scrollbar { width: 4px; }
+      #demo-body::-webkit-scrollbar-track { background: transparent; }
+      #demo-body::-webkit-scrollbar-thumb {
+        background: rgba(0,229,255,0.18);
+        border-radius: 2px;
+      }
+
+      #demo-body strong { color: var(--mint); }
+      #demo-body em { color: rgba(0,229,255,0.6); font-style: italic; }
+      #demo-body kbd {
+        display: inline-block;
+        background: rgba(0,229,255,0.08);
+        border: 1px solid rgba(0,229,255,0.2);
+        border-radius: 3px;
+        padding: 1px 6px;
+        font-family: var(--font);
+        font-size: 11px;
+        color: var(--cyan);
+        margin: 0 2px;
+      }
+
+      /* Footer with nav */
+      #demo-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 20px 16px;
+        border-top: 1px solid rgba(0,255,179,0.08);
+      }
+
+      #demo-counter {
+        font-size: 11px;
+        color: var(--text-dim);
+        letter-spacing: 1px;
+        min-width: 60px;
+      }
+
+      #demo-nav {
+        display: flex;
+        gap: 8px;
+      }
+
+      .demo-nav-btn {
+        background: rgba(0,229,255,0.06);
+        border: 1px solid rgba(0,229,255,0.2);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        border-radius: 4px;
+        height: 36px;
+        min-width: 48px;
+        padding: 0 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s ease;
+        letter-spacing: 1px;
+      }
+      .demo-nav-btn:hover:not(:disabled) {
+        background: rgba(0,229,255,0.14);
+        border-color: rgba(0,229,255,0.45);
+        box-shadow: 0 0 14px rgba(0,229,255,0.15);
+      }
+      .demo-nav-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+      }
+      #demo-next {
+        background: rgba(0,255,179,0.1);
+        border-color: rgba(0,255,179,0.3);
+        color: var(--mint);
+      }
+      #demo-next:hover:not(:disabled) {
+        background: rgba(0,255,179,0.2);
+        border-color: rgba(0,255,179,0.5);
+        box-shadow: 0 0 14px rgba(0,255,179,0.2);
+      }
+
+      /* ── Demo content classes ────────────────────────────────── */
+      .demo-pillars {
+        display: flex;
+        gap: 10px;
+        margin: 6px 0;
+      }
+      .demo-pillar {
+        flex: 1;
+        background: rgba(0,229,255,0.04);
+        border: 1px solid rgba(0,229,255,0.1);
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 11px;
+        line-height: 1.55;
+      }
+      .dp-icon {
+        font-size: 18px;
+        display: block;
+        margin-bottom: 6px;
+      }
+      .demo-dot {
+        display: inline-block;
+        width: 8px; height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+        vertical-align: middle;
+      }
+      .demo-legend-mini {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        font-size: 11px;
+        color: var(--text);
+      }
+      .demo-legend-mini span { display: inline-flex; align-items: center; }
+
+      .demo-tx-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        font-size: 11px;
+      }
+      .demo-tx-grid > div {
+        display: flex;
+        align-items: flex-start;
+        gap: 5px;
+        padding: 4px 0;
+      }
+      .demo-tx-grid .demo-dot {
+        margin-top: 3px;
+        flex-shrink: 0;
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         RESPONSIVE — Tablet (≤ 768px)
+         ═══════════════════════════════════════════════════════════ */
+      @media (max-width: 768px) {
+        /* Landing */
+        .landing-content { padding: 48px 20px 40px; }
+        .landing-hero { margin-bottom: 40px; }
+        .landing-subtitle { font-size: 13px; }
+        .landing-btn { padding: 12px 24px; font-size: 12px; }
+        .landing-cards { grid-template-columns: 1fr 1fr; gap: 12px; }
+        .landing-card { padding: 18px 16px; }
+        .landing-info { grid-template-columns: 1fr; }
+        .landing-info-block { padding: 18px 16px; }
+
+        /* Globe UI — top panels */
+        #overlay { min-width: auto; padding: 10px 14px; }
+        #overlay h1 { font-size: 12px; letter-spacing: 2px; margin-bottom: 6px; padding-bottom: 6px; }
+        #xrpl-status { min-width: auto; padding: 10px 14px; font-size: 11px; }
+        #filter-tags { top: 110px; max-width: 200px; }
+
+        /* Bottom buttons — right-aligned */
+        #filter-btn { right: 130px; left: auto; transform: none; bottom: 24px; }
+        #history-btn { right: 68px; left: auto; transform: none; bottom: 24px; }
+        #pause-btn { right: 24px; left: auto; transform: none; bottom: 24px; }
+        #demo-btn { font-size: 11px; padding: 0 16px; height: 36px; }
+        #lock-btn { bottom: 72px; }
+
+        /* Panels */
+        .side-panel { max-width: 90vw; }
+        #block-panel { max-width: 280px; }
+        #tx-panel { max-width: 250px; }
+        #filter-panel { width: 260px; right: 24px; left: auto; transform: none; bottom: 72px; }
+        #filter-panel.visible { transform: none; }
+        #history-modal { width: min(600px, 95vw); }
+
+        /* City View — top bar wraps search to own line */
+        #city-top-bar { right: 14px; flex-wrap: wrap; gap: 6px; }
+        #city-search-wrap { width: 100%; order: 10; margin-left: 0; }
+        #city-search-input { flex: 1; width: auto; min-width: 80px; }
+        #city-search-input:focus { width: auto; }
+
+        /* City sidebar → bottom sheet */
+        #city-sidebar {
+          position: fixed;
+          top: auto; right: 0; bottom: 0; left: 0;
+          width: 100%;
+          max-height: 45vh;
+          flex-direction: column;
+          border-radius: 12px 12px 0 0;
+          overflow-y: auto;
+          padding: 4px;
+        }
+        #city-scatter-section .city-panel-body { min-height: 140px; }
+
+        /* City popup — above sidebar */
+        #city-popup { max-width: 90vw; min-width: auto; left: 50%; bottom: auto; top: 45%; transform: translateX(-50%) translateY(-50%); z-index: 35; }
+        #city-popup.visible { transform: translateX(-50%) translateY(-50%); }
+
+        #city-ledger-info { font-size: 10px; }
+
+        /* Demo card */
+        #demo-card { width: min(560px, 95vw); }
+        #demo-content { padding: 14px 18px 10px; }
+        #demo-title { font-size: 15px; }
+        #demo-body { font-size: 12px; }
+        .demo-pillars { flex-direction: column; gap: 6px; }
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         RESPONSIVE — Phone (≤ 480px)
+         ═══════════════════════════════════════════════════════════ */
+      @media (max-width: 480px) {
+        /* ── Landing ── */
+        .landing-content { padding: 32px 14px 32px; }
+        .landing-hero { margin-bottom: 28px; }
+        .landing-logo { font-size: 9px; letter-spacing: 4px; }
+        .landing-subtitle { font-size: 12px; }
+        .landing-btn { padding: 10px 18px; font-size: 11px; letter-spacing: 1.5px; }
+        .landing-divider { margin: 28px auto; }
+        .landing-section-title { font-size: 10px; letter-spacing: 3px; margin-bottom: 20px; }
+        .landing-cards { grid-template-columns: 1fr; gap: 10px; }
+        .landing-card { padding: 16px 14px; }
+        .landing-card h3 { font-size: 12px; }
+        .landing-card p { font-size: 11px; }
+        .landing-info-block { padding: 16px 14px; }
+        .landing-footer p { font-size: 10px; }
+
+        /* ── Globe View — top panels ── */
+        #overlay {
+          top: 8px; left: 8px;
+          padding: 6px 10px;
+          max-width: 50vw;
+        }
+        #overlay h1 { font-size: 10px; letter-spacing: 1px; margin-bottom: 4px; padding-bottom: 4px; }
+        #overlay #info { font-size: 9px; }
+
+        #xrpl-status {
+          top: 8px; right: 8px;
+          padding: 6px 10px;
+          font-size: 9px; line-height: 1.4;
+          max-width: 44vw;
+        }
+        .net-label { font-size: 9px !important; }
+
+        #filter-tags { top: 76px; right: 8px; max-width: 44vw; gap: 2px; }
+        .filter-tag { font-size: 8px; padding: 2px 5px; }
+
+        /* ── Globe View — bottom buttons ──
+           Row 1 (bottom:8px):  [Filters] ... [History] [⏸]
+           Row 2 (bottom:42px): [Quest]   ... [▶ Demo]
+           Lock camera floats above */
+        #filter-btn {
+          left: 8px; right: auto; transform: none;
+          bottom: 8px;
+          font-size: 9px; height: 28px; padding: 0 7px; letter-spacing: 1px;
+        }
+        #history-btn {
+          right: 40px; left: auto; transform: none;
+          bottom: 8px;
+          font-size: 9px; height: 28px; padding: 0 7px; letter-spacing: 1px;
+        }
+        #pause-btn {
+          right: 8px; left: auto; transform: none;
+          bottom: 8px;
+          width: 28px; height: 28px; font-size: 12px;
+        }
+        #demo-btn {
+          right: 8px; left: auto; transform: none;
+          bottom: 42px;
+          font-size: 9px; padding: 0 10px; height: 28px; letter-spacing: 1px;
+        }
+        #demo-btn:hover { transform: none; }
+        #lock-btn {
+          bottom: 78px;
+          font-size: 9px; height: 28px; padding: 0 10px;
+        }
+
+        /* ── Globe View — panels ── */
+        .side-panel { max-width: 94vw; font-size: 11px; padding: 10px 10px; }
+        #block-panel {
+          left: 3vw; right: 3vw; max-width: none;
+          top: auto; bottom: 44px;
+          transform: translateY(8px);
+          font-size: 10px; padding: 10px 12px; max-height: 50vh;
+        }
+        #block-panel.visible { transform: translateY(0); }
+        #tx-panel { max-width: 75vw; font-size: 10px; padding: 8px 10px; }
+        #filter-panel {
+          left: 3vw; right: 3vw; width: auto;
+          bottom: 44px; transform: translateY(8px);
+          font-size: 11px; padding: 10px 12px;
+        }
+        #filter-panel.visible { transform: translateY(0); }
+        #history-modal { width: 96vw; max-height: 90vh; font-size: 11px; }
+
+        /* ── City View — top bar ── */
+        #city-top-bar { top: 6px; left: 6px; right: 6px; gap: 3px; }
+        #city-back-btn { font-size: 9px; height: 26px; padding: 0 6px; letter-spacing: 0.5px; gap: 3px; }
+        .city-nav-arrow { height: 26px; width: 26px; font-size: 10px; }
+        #city-block-title { font-size: 9px !important; letter-spacing: 0.5px !important; }
+        #city-block-time { font-size: 7px !important; }
+        #city-ledger-info { font-size: 8px; padding: 3px 6px; max-width: 46vw; white-space: normal; }
+
+        /* City search — full width row */
+        #city-search-wrap { width: 100%; order: 10; margin-left: 0; gap: 3px; }
+        #city-search-input { flex: 1; width: auto; min-width: 40px; font-size: 9px; padding: 4px 6px; }
+        #city-search-input:focus { width: auto; }
+        #city-search-go { font-size: 8px; height: 24px; padding: 0 6px; letter-spacing: 1px; }
+        #city-search-status { font-size: 8px; }
+
+        /* ── City sidebar bottom sheet ── */
+        #city-sidebar { max-height: 38vh; padding: 2px; gap: 2px; }
+        #city-scatter-section .city-panel-body { min-height: 110px; padding: 2px 4px 4px; }
+        .city-panel-header { padding: 5px 8px; }
+        .city-panel-title { font-size: 8px; letter-spacing: 0.5px; }
+        .city-panel-toggle { font-size: 12px; }
+        .city-panel-body { padding: 3px 5px 5px; font-size: 10px; line-height: 1.4; }
+
+        /* City popup — centered above sidebar */
+        #city-popup {
+          left: 3vw; right: 3vw;
+          bottom: auto; top: 35%;
+          max-width: none; min-width: auto;
+          transform: translateY(-50%);
+          z-index: 35; font-size: 11px; padding: 12px 12px;
+        }
+        #city-popup.visible { transform: translateY(-50%); }
+
+        #city-axis-legend { font-size: 8px; gap: 6px; padding: 4px 8px; }
+        .cf-amount-row input { width: 55px; font-size: 10px; }
+
+        /* ── Demo overlay ── */
+        #demo-card { width: 96vw; }
+        #demo-content { padding: 10px 14px 8px; }
+        #demo-title { font-size: 14px; letter-spacing: 1px; }
+        #demo-body { font-size: 11px; max-height: 35vh; }
+        #demo-header { padding: 10px 14px 0; }
+        #demo-section-tag { font-size: 8px; padding: 2px 7px; }
+        #demo-exit { font-size: 9px; }
+        #demo-footer { padding: 8px 14px 12px; }
+        #demo-counter { font-size: 10px; }
+        .demo-nav-btn { height: 30px; min-width: 36px; padding: 0 10px; font-size: 11px; }
+        .demo-pillars { flex-direction: column; gap: 4px; }
+        .demo-pillar { padding: 8px 10px; font-size: 10px; }
+        .demo-tx-grid { grid-template-columns: 1fr; }
+        .demo-legend-mini { font-size: 10px; gap: 6px 10px; }
+      }
     </style>
   </head>
   <body>
-    <div id="overlay">
-      <h1>XRPL Visualizer</h1>
+    <!-- ═══════════════════════════════════════════════════════════
+         LANDING PAGE
+         ═══════════════════════════════════════════════════════════ -->
+    <div id="landing">
+      <div class="landing-scrim"></div>
+      <div class="landing-content">
+
+        <!-- Hero -->
+        <div class="landing-hero">
+          <div class="landing-logo">XRPL Visualizer</div>
+          <h1 class="landing-title">See the <span>XRP Ledger</span> like never before</h1>
+          <p class="landing-subtitle">
+            A real-time 3D visualization of the XRP Ledger blockchain.
+            Watch transactions fly across the globe, explore ledger blocks as futuristic cities,
+            and understand how XRPL works — whether you're a curious beginner or a seasoned observer.
+          </p>
+          <div class="landing-cta">
+            <button class="landing-btn primary" id="landing-start">⬡ Start Exploring</button>
+            <button class="landing-btn secondary" id="landing-demo">▶ Guided Demo</button>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- Why -->
+        <div class="landing-section-title">Why XRPL Visualizer?</div>
+        <div class="landing-cards">
+          <div class="landing-card">
+            <span class="landing-card-icon">🌍</span>
+            <h3>Real-Time Globe</h3>
+            <p>Transactions appear as glowing arcs on a dark-earth globe. Colorful lasers fire from the surface to the blockchain ring as each TX is validated.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🏙️</span>
+            <h3>City View</h3>
+            <p>Dive inside any ledger block and explore it as a neon city. Buildings represent transactions — taller means higher value. Filter, search, and analyze.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">📊</span>
+            <h3>Analytics</h3>
+            <p>Scatter graphs, TX stats, type breakdowns, and live filters. Understand the flow of value across the network at a glance.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🎓</span>
+            <h3>Learn By Seeing</h3>
+            <p>The interactive demo explains blockchains, XRPL consensus, transaction types, and every feature of the app — step by step.</p>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- What is XRPL / XRP -->
+        <div class="landing-section-title">Understanding XRPL & XRP</div>
+        <div class="landing-info">
+          <div class="landing-info-block">
+            <h3>What is XRPL?</h3>
+            <p>
+              The <strong style="color:var(--mint)">XRP Ledger</strong> is an open-source, decentralized blockchain
+              created in 2012. Unlike Bitcoin's proof-of-work, XRPL uses a unique
+              <strong style="color:var(--cyan)">consensus protocol</strong> where trusted validators agree on
+              each ledger in 3–5 seconds — making it one of the fastest and most energy-efficient blockchains.
+            </p>
+            <p style="margin-top:10px;">
+              It features a built-in <strong style="color:var(--cyan)">decentralized exchange (DEX)</strong>,
+              native NFT support, escrows, payment channels, and automated market makers (AMM) — all at the protocol level.
+            </p>
+          </div>
+          <div class="landing-info-block">
+            <h3>What is XRP?</h3>
+            <p>
+              <strong style="color:var(--mint)">XRP</strong> is the native cryptocurrency of the XRP Ledger.
+              It's used to pay tiny network fees (fractions of a cent), serve as a bridge currency for
+              cross-border payments, and provide liquidity on the DEX.
+            </p>
+            <p style="margin-top:10px;">
+              XRP was not mined — all 100 billion tokens were created at launch. Fees are
+              <strong style="color:var(--cyan)">burned</strong> forever, slowly reducing the total supply.
+              Each transaction costs about 0.000012 XRP.
+            </p>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- How to use -->
+        <div class="landing-section-title">How to Use</div>
+        <div class="landing-info">
+          <div class="landing-info-block">
+            <h3>Globe View</h3>
+            <ul>
+              <li>Watch glowing transaction arcs in real time</li>
+              <li>See ledger blocks form on the equatorial ring</li>
+              <li>Click any block to inspect its transactions</li>
+              <li>Click "Enter City View" to dive inside a block</li>
+              <li>Use filters to focus on specific TX types or currencies</li>
+              <li>Drag to orbit, scroll to zoom, Space to pause</li>
+            </ul>
+          </div>
+          <div class="landing-info-block">
+            <h3>City View</h3>
+            <ul>
+              <li>Each building is a transaction — height = value</li>
+              <li>Hover buildings to preview, click for full details</li>
+              <li>Scatter graph, stats, and filters in the sidebar</li>
+              <li>Navigate between blocks with ◀ ▶ arrows</li>
+              <li>Search any ledger by number or date</li>
+              <li>Press Escape or "Back" to return to the globe</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="landing-divider"></div>
+
+        <!-- Benefits -->
+        <div class="landing-section-title">Benefits</div>
+        <div class="landing-cards">
+          <div class="landing-card">
+            <span class="landing-card-icon">👁️</span>
+            <h3>Visual Understanding</h3>
+            <p>Transform abstract blockchain data into intuitive 3D visuals. See patterns that numbers alone can't reveal.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">⚡</span>
+            <h3>Real-Time Data</h3>
+            <p>Connected directly to the XRPL WebSocket. Every transaction and ledger close appears within seconds.</p>
+          </div>
+          <div class="landing-card">
+            <span class="landing-card-icon">🔍</span>
+            <h3>Deep Exploration</h3>
+            <p>From the global view down to individual transaction details. Filters, history search, and per-block analytics.</p>
+          </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="landing-footer">
+          <p>
+            Built with Three.js & XRPL WebSocket — Open source on GitHub<br>
+            <a href="mailto:nicolas.poupon@epitech.eu">nicolas.poupon@epitech.eu</a>
+            &nbsp;·&nbsp;
+            <a href="mailto:noah.leveve@epitech.eu">noah.leveve@epitech.eu</a>
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div id="overlay" class="globe-ui-hidden">
+      <h1>XRPL Visualizer <span class="planet-info-icon" data-planet-info="app">ⓘ</span></h1>
       <div id="info">Initializing...</div>
     </div>
 
-    <div id="xrpl-status">
-      <div>XRPL <span id="net-label" class="net-label">MAINNET</span></div>
+    <div id="xrpl-status" class="globe-ui-hidden">
+      <div>XRPL <span id="net-label" class="net-label">MAINNET</span> <span class="planet-info-icon" data-planet-info="network">ⓘ</span></div>
       <div id="ledger-status" class="disconnected">DISCONNECTED</div>
       <div id="ledger-index">--</div>
-      <div id="tx-count">TX: --</div>
+      <div id="tx-count">TX: -- <span class="planet-info-icon" data-planet-info="tx-count">ⓘ</span></div>
     </div>
 
-    <div id="filter-tags"></div>
+    <div id="filter-tags" class="globe-ui-hidden"></div>
 
     <button id="lock-btn" class="ui-btn">Re-lock Camera</button>
 
-    <button id="pause-btn" class="ui-btn" title="Pause/Resume (Space)">⏸</button>
-    <button id="history-btn" class="ui-btn">History</button>
-    <button id="filter-btn" class="ui-btn">⚙ Filters</button>
+    <button id="pause-btn" class="ui-btn globe-ui-hidden" title="Pause/Resume (Space)">⏸</button>
+    <button id="history-btn" class="ui-btn globe-ui-hidden">History</button>
+    <button id="filter-btn" class="ui-btn globe-ui-hidden">⚙ Filters</button>
+    <button id="demo-btn" class="globe-ui-hidden" title="Interactive guided tour">▶ Demo</button>
+
+    <!-- Planet-view info bubble (shared tooltip for globe UI ⓘ icons) -->
+    <div id="planet-info-bubble"></div>
+
+    <!-- Demo / Onboarding Overlay -->
+    <div id="demo-overlay">
+      <div id="demo-card">
+        <div id="demo-progress"><div id="demo-progress-fill"></div></div>
+        <div id="demo-header">
+          <span id="demo-section-tag">INTRODUCTION</span>
+          <button id="demo-exit">✕ Quit</button>
+        </div>
+        <div id="demo-content">
+          <h2 id="demo-title"></h2>
+          <div id="demo-body"></div>
+        </div>
+        <div id="demo-footer">
+          <span id="demo-counter">1 / 14</span>
+          <div id="demo-nav">
+            <button class="demo-nav-btn" id="demo-prev">←</button>
+            <button class="demo-nav-btn" id="demo-next">→</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- History Modal -->
     <div id="history-backdrop"></div>
@@ -1180,9 +2331,8 @@
       <div id="history-loading">Loading ledgers...</div>
     </div>
 
-    <!-- TX Detail Panel -->
-    <div id="tx-panel" class="side-panel">
-      <button class="close-btn" id="tx-panel-close">&times;</button>
+    <!-- TX Detail Tooltip -->
+    <div id="tx-panel">
       <h2 id="tx-title">TRANSACTION</h2>
       <div id="tx-content"></div>
     </div>
@@ -1248,14 +2398,29 @@
       <div id="block-content"></div>
     </div>
 
+    <!-- City Transition Overlay -->
+    <div id="city-transition">
+      <div class="transition-scanline"></div>
+      <div class="transition-ring"></div>
+      <div class="transition-text">ENTERING LEDGER</div>
+    </div>
+
     <!-- City View -->
     <canvas id="city-canvas"></canvas>
     <div id="city-overlay">
 
-      <!-- Top bar: back + ledger info -->
+      <!-- Top bar: back + nav + ledger info + search -->
       <div id="city-top-bar">
         <button id="city-back-btn">← Back to Globe</button>
+        <button class="city-nav-arrow" id="city-prev-block" title="Previous block">◀</button>
         <div id="city-ledger-info"></div>
+        <span id="city-block-time"></span>
+        <button class="city-nav-arrow" id="city-next-block" title="Next block">▶</button>
+        <div id="city-search-wrap">
+          <input id="city-search-input" type="text" placeholder="Ledger # or date (YYYY-MM-DD)" />
+          <button id="city-search-go">Go</button>
+          <span id="city-search-status"></span>
+        </div>
       </div>
 
       <!-- Right sidebar: 3 collapsible panels -->
@@ -1309,25 +2474,6 @@
           </div>
         </div>
 
-      </div>
-
-      <!-- Axis legend (bottom-center) -->
-      <div id="city-axis-legend">
-        <div class="axis-row">
-          <span class="axis-badge ax">X</span>
-          <span class="axis-label">Grid Col</span>
-          <span class="axis-info" data-axis-info="x">ⓘ</span>
-        </div>
-        <div class="axis-row">
-          <span class="axis-badge ay">Y</span>
-          <span class="axis-label">Amount (log)</span>
-          <span class="axis-info" data-axis-info="y">ⓘ</span>
-        </div>
-        <div class="axis-row">
-          <span class="axis-badge az">Z</span>
-          <span class="axis-label">Grid Row</span>
-          <span class="axis-info" data-axis-info="z">ⓘ</span>
-        </div>
       </div>
 
       <!-- TX detail popup (bottom-left) -->
