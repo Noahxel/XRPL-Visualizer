@@ -4,6 +4,7 @@ import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
+import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
@@ -91,6 +92,8 @@ async function enterCity(blockData, globeCamera, globeControls) {
   await new Promise(r => setTimeout(r, 300));
   updateCityInfo(blockData);
   cityView.open(blockData);
+  notifyQuestEvent("city-open", { txCount: blockData.txn_count });
+  notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
 
   // Phase 4: Fade out overlay — city's own dive animation takes over
   await new Promise(r => setTimeout(r, 200));
@@ -110,6 +113,7 @@ async function exitCity(globeCamera, globeControls) {
 
   // Phase 2: Close city behind overlay
   cityView.close();
+  notifyQuestEvent("city-close");
 
   // Phase 3: Position camera right at earth's surface
   const restorePos = _savedCamPos || new THREE.Vector3(0, 0, 3);
@@ -174,6 +178,15 @@ const {
   setOnLaserClick,
 } = createScene();
 
+// Globe drag detection for quest system
+let _questDragFired = false;
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (e.buttons > 0 && !_questDragFired) {
+    _questDragFired = true;
+    notifyQuestEvent("globe-drag");
+  }
+});
+
 // Lock button
 document
   .getElementById("lock-btn")
@@ -186,6 +199,7 @@ pauseBtn.addEventListener("click", () => {
   setPaused(next);
   pauseBtn.textContent = next ? "\u25b6" : "\u23f8";
   pauseBtn.classList.toggle("paused", next);
+  if (next) notifyQuestEvent("pause");
 });
 
 // Spacebar pause/resume
@@ -287,6 +301,7 @@ document.querySelectorAll(".tx-type-cb").forEach((cb) => {
     if (cb.checked) filters.txTypes.add(cb.value);
     else filters.txTypes.delete(cb.value);
     updateFilterTags();
+    notifyQuestEvent("filter-change", { activeTypes: [...filters.txTypes] });
   });
 });
 
@@ -320,6 +335,7 @@ document.querySelectorAll('input[name="network"]').forEach((radio) => {
     ledgerStatusEl.textContent = "SWITCHING...";
     ledgerStatusEl.className = "disconnected";
     updateFilterTags();
+    notifyQuestEvent("network-change", { network: net });
     await xrplClient.switchNetwork(net);
   });
 });
@@ -446,6 +462,7 @@ setOnBlockClick((data) => {
 
   blockContent.innerHTML = html;
   blockPanel.classList.add("visible");
+  notifyQuestEvent("block-click", data);
 
   // "Enter City" button inside block panel
   const enterBtn = document.createElement("button");
@@ -567,6 +584,8 @@ async function navigateCityBlock(delta) {
     updateCityInfo(blockData);
     cityView.close();
     cityView.open(blockData);
+    notifyQuestEvent("city-nav");
+    notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
   } catch (err) {
     console.error("Block nav error:", err);
     citySearchStatus.textContent = `Ledger #${targetIdx} not available`;
@@ -618,6 +637,7 @@ async function citySearch() {
     updateCityInfo(blockData);
     cityView.close();
     cityView.open(blockData);
+    notifyQuestEvent("city-block-loaded", { txCount: blockData.txn_count });
     citySearchStatus.textContent = "";
     citySearchInput.value = "";
   } catch (err) {
@@ -877,7 +897,10 @@ historyGo.addEventListener("click", async () => {
   // Pure number → ledger index
   if (/^\d+$/.test(val)) {
     const idx = parseInt(val, 10);
-    if (idx > 0) await loadLedgersAround(idx, true);
+    if (idx > 0) {
+      await loadLedgersAround(idx, true);
+      notifyQuestEvent("history-search");
+    }
     return;
   }
 
@@ -899,6 +922,7 @@ historyGo.addEventListener("click", async () => {
   try {
     const idx = await xrplClient.ledgerIndexForDate(date);
     await loadLedgersAround(idx, true);
+    notifyQuestEvent("history-search");
   } catch (err) {
     console.error("Date lookup error:", err);
     historyStatus.textContent = "Failed to find ledger for that date";
@@ -929,6 +953,7 @@ xrplClient.on("ledger", (ledger) => {
 
   // Notify tutorial of new ledger
   notifyLedger();
+  notifyQuestEvent("ledger", ledger);
 
   // Snapshot pending txs now, but delay block creation until all laser
   // animations for this ledger have completed (LASER_LIFETIME = 2000ms + buffer).
@@ -950,6 +975,7 @@ xrplClient.on("transaction", (tx) => {
   const txType = inner.TransactionType || "Payment";
   txLasers.fire(blockchainRing.headWorldPos, txType, tx);
   ledgerBlocks.addTransaction(tx);
+  notifyQuestEvent("transaction", tx);
 });
 
 // Start
@@ -1072,3 +1098,6 @@ initTutorial({
 document.getElementById("demo-btn").addEventListener("click", () => {
   openTutorial();
 });
+
+// ========= QUEST SYSTEM =========
+initQuestSystem();
