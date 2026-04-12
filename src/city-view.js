@@ -598,8 +598,10 @@ export class CityView {
     ctx.clearRect(0, 0, W, H);
 
     const visible = this.buildings.filter(b => b.filterTarget === 1);
+    // Sort by original transaction order (time) for X axis
+    const sorted = [...visible].sort((a, b) => a.origIdx - b.origIdx);
     this._scatterDots = [];
-    if (visible.length === 0) {
+    if (sorted.length === 0) {
       ctx.fillStyle = "rgba(180,212,228,0.25)";
       ctx.font = "11px 'Space Mono', monospace";
       ctx.textAlign = "center";
@@ -608,7 +610,7 @@ export class CityView {
     }
 
     // Log-scale Y axis based on effective drops
-    const effDrops = visible.map(b => b.effDrops);
+    const effDrops = sorted.map(b => b.effDrops);
     const maxEff   = Math.max(...effDrops, 1);
     const logMax   = Math.log10(Math.max(maxEff, 10));
 
@@ -650,7 +652,7 @@ export class CityView {
     // X-axis label
     ctx.textAlign = "center";
     ctx.fillStyle = "rgba(180,212,228,0.3)";
-    ctx.fillText("Transaction index", pad.l + pw / 2, H - 4);
+    ctx.fillText("Sequence (time →)", pad.l + pw / 2, H - 4);
 
     // Y-axis label
     ctx.save();
@@ -660,12 +662,12 @@ export class CityView {
     ctx.restore();
 
     // Dots
-    for (let i = 0; i < visible.length; i++) {
-      const b   = visible[i];
+    for (let i = 0; i < sorted.length; i++) {
+      const b   = sorted[i];
       const idx = b.idx;
       const ed  = b.effDrops;
       const logEd = ed > 0 ? Math.log10(Math.max(ed, 1)) : 0;
-      const x = pad.l + (i / Math.max(visible.length - 1, 1)) * pw;
+      const x = pad.l + (i / Math.max(sorted.length - 1, 1)) * pw;
       const y = pad.t + ph * (1 - logEd / logMax);
       const color = TX_COLORS[b.data.type || "Payment"] || DEFAULT_COLOR;
       const hex   = "#" + color.getHexString();
@@ -898,9 +900,9 @@ export class CityView {
     this.gridCols = Math.max(3, Math.ceil(Math.sqrt(totalCells * 1.15)));
     this.gridRows = Math.max(3, Math.ceil(totalCells / this.gridCols));
     const occupied = Array.from({ length: this.gridRows }, () => new Array(this.gridCols).fill(false));
-    const items = txs.map(tx => {
+    const items = txs.map((tx, origIdx) => {
       const ed = effectiveDrops(tx);
-      return { tx, drops: amtDrops(tx.amount), effDrops: ed, t: dropsT(ed) };
+      return { tx, drops: amtDrops(tx.amount), effDrops: ed, t: dropsT(ed), origIdx };
     });
     items.sort((a, b) => b.effDrops - a.effDrops);
     const placements = [];
@@ -1001,6 +1003,7 @@ export class CityView {
         drops: p.drops,
         effDrops: p.effDrops,
         isFeeOnly,
+        origIdx: p.origIdx,
       });
     }
     this._allMeshes = this.buildings.flatMap(b => b.meshes);
