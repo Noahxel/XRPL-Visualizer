@@ -15,6 +15,7 @@ export class XRPLClient {
     this.url = url;
     this.client = new Client(url);
     this.listeners = {};
+    this._listenersBound = false;
   }
 
   on(event, callback) {
@@ -26,32 +27,35 @@ export class XRPLClient {
     (this.listeners[event] || []).forEach((cb) => cb(data));
   }
 
+  _bindClientListeners() {
+    if (this._listenersBound) return;
+    this._listenersBound = true;
+
+    this.client.on("ledgerClosed", (ledger) => {
+      this.emit("ledger", ledger);
+    });
+
+    this.client.on("transaction", (tx) => {
+      this.emit("transaction", tx);
+    });
+
+    this.client.on("disconnected", () => {
+      this.emit("disconnected");
+      setTimeout(() => this.connect(), 3000);
+    });
+  }
+
   async connect() {
     try {
       await this.client.connect();
       this.emit("connected");
 
-      // Subscribe to ledger close events and all transactions
       await this.client.request({
         command: "subscribe",
         streams: ["ledger", "transactions"],
       });
 
-      // Listen for ledger close
-      this.client.on("ledgerClosed", (ledger) => {
-        this.emit("ledger", ledger);
-      });
-
-      // Listen for validated transactions
-      this.client.on("transaction", (tx) => {
-        this.emit("transaction", tx);
-      });
-
-      this.client.on("disconnected", () => {
-        this.emit("disconnected");
-        // Auto-reconnect after 3s
-        setTimeout(() => this.connect(), 3000);
-      });
+      this._bindClientListeners();
 
       // Fetch initial ledger info
       const serverInfo = await this.client.request({ command: "server_info" });
@@ -62,7 +66,6 @@ export class XRPLClient {
     } catch (err) {
       console.error("XRPL connection failed:", err.message);
       this.emit("disconnected");
-      // Retry
       setTimeout(() => this.connect(), 5000);
     }
   }
@@ -128,6 +131,16 @@ export class XRPLClient {
       else high = mid;
     }
     return Math.floor((low + high) / 2);
+  }
+
+  async switchNetwork(networkKey) {
+    const net = NETWORKS[networkKey];
+    if (!net) throw new Error(`Unknown network: ${networkKey}`);
+    this.url = net.url;
+    try { await this.client.disconnect(); } catch {}
+    this.client = new Client(this.url);
+    this._listenersBound = false;
+    await this.connect();
   }
 
   disconnect() {

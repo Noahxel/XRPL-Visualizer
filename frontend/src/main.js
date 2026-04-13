@@ -630,6 +630,8 @@ function ledgerToBlockData(ledger) {
       destination: inner.Destination || "",
       amount:      inner.Amount || inner.DeliverMax || "--",
       fee:         inner.Fee || "12",
+      raw:         inner,
+      ownTag:      interact.getOwnTag({ tx_json: inner }),
     };
   });
   const typeCounts = {};
@@ -1051,6 +1053,9 @@ xrplClient.on("ledger", (ledger) => {
   }, 2200);
 });
 
+// ── Interact module (must be created before xrplClient.connect fires events) ─
+const interact = new XRPLInteract();
+
 // Fire a laser for each incoming transaction + accumulate for next block
 xrplClient.on("transaction", (tx) => {
   if (!passesTxFilter(tx)) return;
@@ -1188,7 +1193,7 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 initQuestSystem(api);
 
 // ========= INTERACT PANEL (Dual Profiles) =========
-const interact = new XRPLInteract();
+// (interact was created earlier, before xrplClient.connect)
 
 const interactBtn   = document.getElementById("interact-btn");
 const interactPanel = document.getElementById("interact-panel");
