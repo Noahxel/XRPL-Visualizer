@@ -3,6 +3,7 @@ import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
+import { CourseEscrow } from "./course-escrow.js";
 import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
@@ -12,6 +13,11 @@ import { api } from "./api.js";
 const cityCanvas  = document.getElementById("city-canvas");
 const cityOverlay = document.getElementById("city-overlay");
 const cityView    = new CityView(cityCanvas, cityOverlay);
+
+// Course view instance
+const courseCanvas  = document.getElementById("course-canvas");
+const courseOverlay = document.getElementById("course-overlay");
+const courseView    = new CourseEscrow(courseCanvas, courseOverlay);
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CITY TRANSITION — zoom into / out of Earth surface
@@ -159,6 +165,33 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && cityView.active) {
     exitCity(camera, controls);
   }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COURSE SYSTEM — list panel + launch course views
+   ═══════════════════════════════════════════════════════════════════════════ */
+const courseBtn       = document.getElementById("course-btn");
+const courseListPanel = document.getElementById("course-list-panel");
+const courseListClose = document.getElementById("course-list-close");
+const courseListBg    = document.getElementById("course-list-backdrop");
+
+function openCourseList() {
+  courseListPanel.classList.add("open");
+  courseListBg.classList.add("open");
+}
+function closeCourseList() {
+  courseListPanel.classList.remove("open");
+  courseListBg.classList.remove("open");
+}
+
+courseBtn?.addEventListener("click", () => openCourseList());
+courseListClose?.addEventListener("click", () => closeCourseList());
+courseListBg?.addEventListener("click", () => closeCourseList());
+
+// Course card click — launch escrow course
+document.querySelector('[data-course="escrow"]')?.addEventListener("click", () => {
+  closeCourseList();
+  courseView.open();
 });
 
 const {

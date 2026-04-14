@@ -2559,6 +2559,12 @@
         #city-search-input { flex: 1; width: auto; min-width: 80px; }
         #city-search-input:focus { width: auto; }
 
+        /* Course view — mobile adjustments */
+        #course-slide { width: calc(100vw - 20px); max-height: 42vh; padding: 14px 16px 12px; bottom: 10px; }
+        #course-slide-title { font-size: 12px; }
+        #course-slide-body { font-size: 11px; }
+        #course-list-panel { min-width: auto; width: calc(100vw - 32px); }
+
         /* City sidebar → bottom sheet */
         #city-sidebar {
           position: fixed;
@@ -2786,6 +2792,257 @@
         .demo-pillar { padding: 8px 10px; font-size: 10px; }
         .demo-tx-grid { grid-template-columns: 1fr; }
         .demo-legend-mini { font-size: 10px; gap: 6px 10px; }
+      }
+
+      /* ═══════════════════════════════════════════════════════════
+         COURSE LIST PANEL
+         ═══════════════════════════════════════════════════════════ */
+      #course-list-panel {
+        position: fixed;
+        top: 50%; left: 50%;
+        transform: translate(-50%, -50%) scale(0.95);
+        z-index: 60;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        backdrop-filter: var(--blur);
+        box-shadow: var(--glow-c);
+        padding: 28px 32px;
+        min-width: 320px;
+        max-width: 420px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+      #course-list-panel.open {
+        opacity: 1;
+        pointer-events: all;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      #course-list-panel h2 {
+        font-family: var(--font);
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin: 0 0 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(0,229,255,0.12);
+      }
+      .course-card {
+        background: rgba(0,229,255,0.03);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 14px 16px;
+        cursor: pointer;
+        transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+        margin-bottom: 8px;
+      }
+      .course-card:hover {
+        border-color: var(--cyan);
+        background: rgba(0,229,255,0.06);
+        box-shadow: 0 0 12px rgba(0,229,255,0.1);
+      }
+      .course-card-title {
+        font-family: var(--font);
+        font-size: 12px;
+        font-weight: 700;
+        color: #ff00ff;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        margin-bottom: 4px;
+      }
+      .course-card-desc {
+        font-family: var(--font);
+        font-size: 11px;
+        color: var(--text-dim);
+        line-height: 1.5;
+      }
+      #course-list-close {
+        position: absolute;
+        top: 10px; right: 14px;
+        background: none; border: none;
+        color: var(--text-dim);
+        font-size: 18px;
+        cursor: pointer;
+        padding: 4px;
+        line-height: 1;
+        transition: color 0.15s;
+      }
+      #course-list-close:hover { color: var(--cyan); }
+      #course-list-backdrop {
+        position: fixed; inset: 0;
+        z-index: 59;
+        background: rgba(0,0,0,0.5);
+        backdrop-filter: blur(3px);
+        opacity: 0; pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      #course-list-backdrop.open { opacity: 1; pointer-events: all; }
+
+      /* ═══════════════════════════════════════════════════════════
+         COURSE VIEW — ESCROW
+         ═══════════════════════════════════════════════════════════ */
+      #course-overlay {
+        position: fixed; inset: 0;
+        z-index: 31;
+        pointer-events: none;
+        display: none;
+      }
+      #course-overlay.active { display: block; }
+
+      #course-canvas {
+        position: fixed; inset: 0;
+        z-index: 30;
+        display: none;
+      }
+
+      /* Close button — top left */
+      #course-close-btn {
+        position: fixed;
+        top: 14px; left: 14px;
+        z-index: 33;
+        pointer-events: all;
+        background: rgba(0,8,20,0.75);
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: var(--radius);
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        padding: 8px 16px;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+        transition: border-color 0.2s, background 0.2s;
+      }
+      #course-close-btn:hover {
+        background: rgba(0,229,255,0.08);
+        border-color: var(--cyan);
+      }
+
+      /* Course title header */
+      #course-title-bar {
+        position: fixed;
+        top: 14px; left: 50%;
+        transform: translateX(-50%);
+        z-index: 33;
+        pointer-events: none;
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 700;
+        color: #ff00ff;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        background: rgba(0,8,20,0.6);
+        border: 1px solid rgba(255,0,255,0.15);
+        border-radius: var(--radius);
+        padding: 8px 20px;
+        backdrop-filter: blur(8px);
+      }
+
+      /* ── Slide panel — bottom center ─────────────────────────── */
+      #course-slide {
+        position: fixed;
+        bottom: 20px; left: 50%;
+        transform: translateX(-50%);
+        z-index: 33;
+        pointer-events: all;
+        background: rgba(0,8,20,0.88);
+        border: 1px solid rgba(0,229,255,0.12);
+        border-radius: var(--radius);
+        backdrop-filter: blur(12px);
+        box-shadow: 0 4px 30px rgba(0,0,0,0.4), 0 0 20px rgba(255,0,255,0.05);
+        width: min(560px, calc(100vw - 40px));
+        max-height: 45vh;
+        overflow-y: auto;
+        padding: 20px 24px 16px;
+        transition: opacity 0.3s ease;
+      }
+
+      #course-slide-title {
+        font-family: var(--font);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--cyan);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        margin: 0 0 12px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid rgba(0,229,255,0.1);
+      }
+
+      #course-slide-body {
+        font-family: var(--font);
+        font-size: 12px;
+        color: var(--text);
+        line-height: 1.7;
+        margin-bottom: 16px;
+      }
+      #course-slide-body code {
+        background: rgba(255,0,255,0.1);
+        border: 1px solid rgba(255,0,255,0.2);
+        border-radius: 3px;
+        padding: 1px 6px;
+        font-size: 11px;
+        color: #ff44aa;
+        font-family: 'JetBrains Mono', monospace;
+      }
+      #course-slide-body strong {
+        color: var(--cyan);
+      }
+
+      /* Progress bar */
+      #course-progress-bar {
+        width: 100%;
+        height: 3px;
+        background: rgba(0,229,255,0.08);
+        border-radius: 2px;
+        margin-bottom: 12px;
+        overflow: hidden;
+      }
+      #course-progress {
+        height: 100%;
+        background: linear-gradient(90deg, var(--cyan), #ff00ff);
+        border-radius: 2px;
+        transition: width 0.4s ease;
+        width: 0%;
+      }
+
+      /* Navigation */
+      #course-nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      #course-counter {
+        font-family: var(--font);
+        font-size: 10px;
+        color: var(--text-dim);
+        letter-spacing: 1px;
+      }
+      #course-prev, #course-next {
+        background: rgba(0,229,255,0.06);
+        border: 1px solid rgba(0,229,255,0.15);
+        border-radius: 4px;
+        color: var(--cyan);
+        font-family: var(--font);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        padding: 7px 18px;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+      }
+      #course-prev:hover, #course-next:hover {
+        background: rgba(0,229,255,0.12);
+        border-color: var(--cyan);
+      }
+      #course-prev:disabled, #course-next:disabled {
+        opacity: 0.3;
+        cursor: default;
       }
 
       /* ═══════════════════════════════════════════════════════════
@@ -3204,6 +3461,7 @@
     <button id="filter-btn" class="ui-btn">⚙ Filters</button>
     <button id="demo-btn" title="Interactive guided tour">▶ Demo</button>
     <button id="interact-btn" class="ui-btn" title="Interact with XRPL Testnet"><span class="btn-dot"></span> Interact</button>
+    <button id="course-btn" class="ui-btn" title="Cours interactifs">📚 Cours</button>
     </div>
 
     <!-- ═══ INTERACT PANEL — Dual Profiles ═══ -->
@@ -3509,6 +3767,38 @@
 
       <!-- TX detail popup (bottom-left) -->
       <div id="city-popup"></div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         COURSE LIST PANEL
+         ═══════════════════════════════════════════════════════════ -->
+    <div id="course-list-backdrop"></div>
+    <div id="course-list-panel">
+      <button id="course-list-close">✕</button>
+      <h2>📚 Cours disponibles</h2>
+      <div class="course-card" data-course="escrow">
+        <div class="course-card-title">Escrow</div>
+        <div class="course-card-desc">Découvrez comment le mécanisme d'escrow permet de sécuriser des transactions XRP entre deux parties, sans intermédiaire.</div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════════════
+         COURSE VIEW — ESCROW (immersive 3D)
+         ═══════════════════════════════════════════════════════════ -->
+    <canvas id="course-canvas"></canvas>
+    <div id="course-overlay">
+      <button id="course-close-btn">← Retour</button>
+      <div id="course-title-bar">ESCROW</div>
+      <div id="course-slide">
+        <div id="course-progress-bar"><div id="course-progress"></div></div>
+        <h3 id="course-slide-title"></h3>
+        <div id="course-slide-body"></div>
+        <div id="course-nav">
+          <button id="course-prev">◂ Précédent</button>
+          <span id="course-counter">1 / 9</span>
+          <button id="course-next">Suivant ▸</button>
+        </div>
+      </div>
     </div>
 
     <script type="module" src="/src/main.js"></script>
