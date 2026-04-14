@@ -380,9 +380,9 @@ export class CityView {
         if (isMobile) {
           this._sidebarToggle.textContent = collapsed ? "▲" : "▼";
         }
-        // Re-render scatter when opening
+        // Re-render scatter when opening (delay to let CSS transition finish)
         if (!collapsed) {
-          requestAnimationFrame(() => this._renderScatter());
+          setTimeout(() => { this._renderScatter(); this._renderStats(); }, 350);
         }
       });
     }
