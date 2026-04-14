@@ -1,4 +1,4 @@
-# XRPL Visualizer
+# XRPL Visualizer 
 
 > A real-time 3D visualization of the XRP Ledger — watch transactions fly across the globe, explore ledger blocks as futuristic cities, and learn XRPL through interactive quests.
 
