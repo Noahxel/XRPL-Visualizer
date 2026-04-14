@@ -35,77 +35,77 @@ void main(){
    ═══════════════════════════════════════════════════════════════════════════ */
 const SLIDES = [
   {
-    title: "Qu'est-ce qu'un Escrow ?",
-    body: `Un <strong>Escrow</strong> (séquestre) est un mécanisme qui bloque des fonds XRP dans un coffre-fort numérique.<br><br>
-Les fonds ne peuvent être libérés que lorsque des <strong>conditions précises</strong> sont remplies — ni l'acheteur, ni le vendeur ne peut y toucher entre-temps.`,
+    title: "What is an Escrow?",
+    body: `An <strong>Escrow</strong> is a mechanism that locks XRP funds inside a digital vault on the ledger.<br><br>
+The funds can only be released when <strong>specific conditions</strong> are met — neither the buyer nor the seller can touch them in the meantime.`,
     scene: "intro",
   },
   {
-    title: "Pourquoi utiliser un Escrow ?",
-    body: `L'escrow résout le <strong>problème de confiance</strong> entre deux parties :<br><br>
-• <strong>Protection</strong> — l'acheteur est sûr que l'argent n'ira au vendeur qu'une fois les conditions remplies<br>
-• <strong>Sécurité</strong> — le vendeur sait que les fonds existent vraiment<br>
-• <strong>Automatisation</strong> — pas besoin d'intermédiaire humain, le ledger fait tout`,
+    title: "Why use an Escrow?",
+    body: `Escrow solves the <strong>trust problem</strong> between two parties:<br><br>
+• <strong>Protection</strong> — the buyer knows the money won't go to the seller until conditions are met<br>
+• <strong>Security</strong> — the seller knows the funds actually exist<br>
+• <strong>Automation</strong> — no human intermediary needed, the ledger handles everything`,
     scene: "why",
   },
   {
-    title: "Les acteurs",
-    body: `Dans un escrow XRPL, trois éléments entrent en jeu :<br><br>
-<span style="color:#ffaa00">◆ L'Acheteur (Alice)</span> — crée l'escrow et y dépose des XRP<br><br>
-<span style="color:#8866ff">◆ Le Vendeur (Bob)</span> — recevra les fonds si les conditions sont remplies<br><br>
-<span style="color:#ff00ff">◆ Le Coffre-fort (Escrow)</span> — garde les fonds verrouillés sur le ledger`,
+    title: "The Actors",
+    body: `In an XRPL escrow, three elements come into play:<br><br>
+<span style="color:#ffaa00">◆ The Buyer (Alice)</span> — creates the escrow and deposits XRP<br><br>
+<span style="color:#8866ff">◆ The Seller (Bob)</span> — will receive the funds once conditions are met<br><br>
+<span style="color:#ff00ff">◆ The Vault (Escrow)</span> — holds the funds locked on the ledger`,
     scene: "actors",
   },
   {
-    title: "Étape 1 — Création",
-    body: `<span style="color:#ffaa00">Alice</span> envoie une transaction <code>EscrowCreate</code> sur le ledger.<br><br>
-Elle précise :<br>
-• Le montant : <strong>1 000 XRP</strong><br>
-• Le destinataire : <span style="color:#8866ff">Bob</span><br>
-• La condition : une date ou un cryptographic condition<br><br>
-Les XRP quittent le compte d'Alice et entrent dans le coffre-fort.`,
+    title: "Step 1 — Creation",
+    body: `<span style="color:#ffaa00">Alice</span> submits an <code>EscrowCreate</code> transaction on the ledger.<br><br>
+She specifies:<br>
+• Amount: <strong>1,000 XRP</strong><br>
+• Destination: <span style="color:#8866ff">Bob</span><br>
+• Condition: a date or a cryptographic condition<br><br>
+The XRP leave Alice's account and enter the vault.`,
     scene: "create",
   },
   {
-    title: "Étape 2 — Verrouillage",
-    body: `Les fonds sont maintenant <strong>verrouillés</strong> dans le ledger.<br><br>
-• <span style="color:#ffaa00">Alice</span> ne peut plus les utiliser<br>
-• <span style="color:#8866ff">Bob</span> ne peut pas encore les récupérer<br>
-• Personne ne peut modifier le montant<br><br>
-Le coffre-fort est <strong>scellé</strong> — seul le respect des conditions l'ouvrira.`,
+    title: "Step 2 — Locked",
+    body: `The funds are now <strong>locked</strong> inside the ledger.<br><br>
+• <span style="color:#ffaa00">Alice</span> can no longer use them<br>
+• <span style="color:#8866ff">Bob</span> cannot claim them yet<br>
+• Nobody can modify the amount<br><br>
+The vault is <strong>sealed</strong> — only meeting the conditions will open it.`,
     scene: "locked",
   },
   {
-    title: "Étape 3 — Conditions remplies",
-    body: `Quand la condition est remplie (date atteinte, condition crypto fournie), n'importe qui peut soumettre un <code>EscrowFinish</code>.<br><br>
-En pratique, c'est souvent <span style="color:#8866ff">Bob</span> qui le fait pour récupérer ses fonds.<br><br>
-Le ledger vérifie automatiquement que tout est conforme.`,
+    title: "Step 3 — Conditions Met",
+    body: `When the condition is fulfilled (date reached, crypto condition provided), anyone can submit an <code>EscrowFinish</code>.<br><br>
+In practice, it's usually <span style="color:#8866ff">Bob</span> who does it to claim his funds.<br><br>
+The ledger automatically verifies that everything is valid.`,
     scene: "finish",
   },
   {
-    title: "Étape 4 — Libération",
-    body: `Le coffre-fort s'ouvre ! Les <strong>1 000 XRP</strong> sont transférés du escrow vers le compte de <span style="color:#8866ff">Bob</span>.<br><br>
-La transaction est <strong>irréversible</strong> et enregistrée à jamais dans le ledger.<br><br>
-Aucun intermédiaire n'a été nécessaire. 🔒 → 🔓`,
+    title: "Step 4 — Release",
+    body: `The vault opens! The <strong>1,000 XRP</strong> are transferred from the escrow to <span style="color:#8866ff">Bob</span>'s account.<br><br>
+The transaction is <strong>irreversible</strong> and recorded forever on the ledger.<br><br>
+No intermediary was needed.`,
     scene: "release",
   },
   {
-    title: "Et si ça échoue ?",
-    body: `Si la condition n'est jamais remplie ou si un <strong>délai d'expiration</strong> (<code>CancelAfter</code>) est atteint :<br><br>
-• Une transaction <code>EscrowCancel</code> peut être soumise<br>
-• Les XRP retournent à <span style="color:#ffaa00">Alice</span><br>
-• Le coffre-fort est détruit<br><br>
-C'est la protection ultime : personne ne perd ses fonds.`,
+    title: "What if it fails?",
+    body: `If the condition is never met, or if a <strong>cancellation deadline</strong> (<code>CancelAfter</code>) is reached:<br><br>
+• An <code>EscrowCancel</code> transaction can be submitted<br>
+• The XRP return to <span style="color:#ffaa00">Alice</span><br>
+• The vault is destroyed<br><br>
+This is the ultimate safety net: nobody loses their funds.`,
     scene: "cancel",
   },
   {
-    title: "Résumé",
-    body: `<strong>L'Escrow XRPL en bref :</strong><br><br>
-1. <span style="color:#ffaa00">Alice</span> crée un escrow → les XRP entrent dans le coffre<br>
-2. Le coffre est scellé → personne ne peut toucher les fonds<br>
-3. Condition remplie → <span style="color:#8866ff">Bob</span> libère les XRP<br>
-4. Condition échouée → les XRP retournent à Alice<br><br>
-<strong>Trustless, automatique, sécurisé.</strong>`,
+    title: "Summary",
+    body: `<strong>XRPL Escrow in a nutshell:</strong><br><br>
+1. <span style="color:#ffaa00">Alice</span> creates an escrow → XRP enter the vault<br>
+2. The vault is sealed → nobody can touch the funds<br>
+3. Condition met → <span style="color:#8866ff">Bob</span> releases the XRP<br>
+4. Condition failed → XRP return to Alice<br><br>
+<strong>Trustless, automatic, secure.</strong>`,
     scene: "summary",
   },
 ];
@@ -228,7 +228,7 @@ export class CourseEscrow {
     if (this._bodyEl)  this._bodyEl.innerHTML  = s.body;
     if (this._prevBtn) this._prevBtn.disabled = this._step === 0;
     if (this._nextBtn) this._nextBtn.disabled = this._step === SLIDES.length - 1;
-    if (this._nextBtn) this._nextBtn.textContent = this._step === SLIDES.length - 1 ? "Fin" : "Suivant ▸";
+    if (this._nextBtn) this._nextBtn.textContent = this._step === SLIDES.length - 1 ? "Done" : "Next ▸";
     if (this._counterEl) this._counterEl.textContent = `${this._step + 1} / ${SLIDES.length}`;
 
     /* Progress bar */
