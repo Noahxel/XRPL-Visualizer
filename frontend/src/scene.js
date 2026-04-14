@@ -289,6 +289,8 @@ export function createScene() {
     ledgerBlocks,
     controls,
     lockCamera,
+    setCameraLocked: (v) => { cameraLocked = v; },
+    isPaused: () => paused,
     animate,
     setCameraLocked,
     setOnBlockClick:  (cb) => { onBlockClick  = cb; },

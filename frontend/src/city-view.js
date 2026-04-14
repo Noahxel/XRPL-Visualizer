@@ -367,6 +367,26 @@ export class CityView {
      ═════════════════════════════════════════════════════════════════════════ */
   _setupSidebar() {
     this._sidebar = document.getElementById("city-sidebar");
+    this._sidebarToggle = document.getElementById("city-sidebar-toggle");
+
+    // Sidebar toggle button — show/hide the whole sidebar
+    if (this._sidebarToggle && this._sidebar) {
+      this._sidebarToggle.addEventListener("click", () => {
+        const collapsed = this._sidebar.classList.toggle("collapsed");
+        this._sidebarToggle.classList.toggle("shifted", collapsed);
+        this._sidebarToggle.textContent = collapsed ? "▶" : "◀";
+        // On mobile the arrow directions are vertical
+        const isMobile = window.innerWidth <= 768;
+        if (isMobile) {
+          this._sidebarToggle.textContent = collapsed ? "▲" : "▼";
+        }
+        // Re-render scatter when opening (delay to let CSS transition finish)
+        if (!collapsed) {
+          setTimeout(() => { this._renderScatter(); this._renderStats(); }, 350);
+        }
+      });
+    }
+
     document.querySelectorAll(".city-panel-header").forEach(header => {
       header.addEventListener("click", () => {
         const panel = header.closest(".city-panel");
@@ -833,6 +853,13 @@ export class CityView {
 
     // Open all sidebar panels & render after layout settles
     this._openAllPanels();
+    // Ensure sidebar starts visible (not collapsed)
+    if (this._sidebar) this._sidebar.classList.remove("collapsed");
+    if (this._sidebarToggle) {
+      this._sidebarToggle.classList.remove("shifted");
+      const isMobile = window.innerWidth <= 768;
+      this._sidebarToggle.textContent = isMobile ? "▼" : "◀";
+    }
     setTimeout(() => { this._renderStats(); this._renderScatter(); }, 120);
   }
 

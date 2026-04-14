@@ -3,6 +3,8 @@ import { createScene } from "./scene.js";
 import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
+import { CourseEscrow } from "./course-escrow.js";
+import { CoursePayments } from "./course-payments.js";
 import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
@@ -13,6 +15,12 @@ import { openModal } from "./landing-auth.js";
 const cityCanvas  = document.getElementById("city-canvas");
 const cityOverlay = document.getElementById("city-overlay");
 const cityView    = new CityView(cityCanvas, cityOverlay);
+
+// Course view instances
+const courseCanvas  = document.getElementById("course-canvas");
+const courseOverlay = document.getElementById("course-overlay");
+const courseView    = new CourseEscrow(courseCanvas, courseOverlay);
+const paymentView  = new CoursePayments(courseCanvas, courseOverlay);
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CITY TRANSITION — zoom into / out of Earth surface
@@ -160,6 +168,41 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && cityView.active) {
     exitCity(camera, controls);
   }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   COURSE SYSTEM — list panel + launch course views
+   ═══════════════════════════════════════════════════════════════════════════ */
+const courseBtn       = document.getElementById("course-btn");
+const courseListPanel = document.getElementById("course-list-panel");
+const courseListClose = document.getElementById("course-list-close");
+const courseListBg    = document.getElementById("course-list-backdrop");
+
+function openCourseList() {
+  courseListPanel.classList.add("open");
+  courseListBg.classList.add("open");
+}
+function closeCourseList() {
+  courseListPanel.classList.remove("open");
+  courseListBg.classList.remove("open");
+}
+
+courseBtn?.addEventListener("click", () => openCourseList());
+courseListClose?.addEventListener("click", () => closeCourseList());
+courseListBg?.addEventListener("click", () => closeCourseList());
+
+// Course card click — launch escrow course
+document.querySelector('[data-course="escrow"]')?.addEventListener("click", () => {
+  closeCourseList();
+  if (paymentView.active) paymentView.close();
+  courseView.open();
+});
+
+// Course card click — launch payments course
+document.querySelector('[data-course="payments"]')?.addEventListener("click", () => {
+  closeCourseList();
+  if (courseView.active) courseView.close();
+  paymentView.open();
 });
 
 const {
@@ -631,6 +674,8 @@ function ledgerToBlockData(ledger) {
       destination: inner.Destination || "",
       amount:      inner.Amount || inner.DeliverMax || "--",
       fee:         inner.Fee || "12",
+      raw:         inner,
+      ownTag:      interact.getOwnTag({ tx_json: inner }),
     };
   });
   const typeCounts = {};
@@ -1052,6 +1097,9 @@ xrplClient.on("ledger", (ledger) => {
   }, 2200);
 });
 
+// ── Interact module (must be created before xrplClient.connect fires events) ─
+const interact = new XRPLInteract();
+
 // Fire a laser for each incoming transaction + accumulate for next block
 xrplClient.on("transaction", (tx) => {
   if (!passesTxFilter(tx)) return;
@@ -1184,6 +1232,7 @@ const PLANET_INFO = {
 const planetBubble = document.getElementById("planet-info-bubble");
 
 document.addEventListener("mouseenter", (e) => {
+  if (!(e.target instanceof Element)) return;
   const icon = e.target.closest("[data-planet-info]");
   if (!icon || !planetBubble) return;
   const key = icon.dataset.planetInfo;
@@ -1204,6 +1253,7 @@ document.addEventListener("mouseenter", (e) => {
 }, true);
 
 document.addEventListener("mouseleave", (e) => {
+  if (!(e.target instanceof Element)) return;
   if (e.target.closest("[data-planet-info]") && planetBubble) {
     planetBubble.style.display = "none";
   }
@@ -1231,7 +1281,7 @@ document.getElementById("demo-btn").addEventListener("click", () => {
 initQuestSystem(api);
 
 // ========= INTERACT PANEL (Dual Profiles) =========
-const interact = new XRPLInteract();
+// (interact was created earlier, before xrplClient.connect)
 
 const interactBtn   = document.getElementById("interact-btn");
 const interactPanel = document.getElementById("interact-panel");
