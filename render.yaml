@@ -3,16 +3,14 @@ services:
     name: xrpl-visualizer-api
     runtime: node
     rootDir: backend
-    buildCommand: bun install
-    startCommand: bun src/index.js
+    buildCommand: npm install && npm run build
+    startCommand: npm start
     envVars:
       - key: PORT
         value: 3001
+      - key: NODE_ENV
+        value: production
       - key: JWT_SECRET
-        generateValue: true   # Render auto-generates a secure random value
-      - key: DB_PATH
-        value: /data/xrpl.db
-    disk:
-      name: sqlite-data
-      mountPath: /data
-      sizeGB: 1
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false   # Set manually in Render dashboard (your Atlas URI)

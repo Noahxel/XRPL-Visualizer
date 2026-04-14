@@ -934,7 +934,6 @@ const QUESTS = [
 ];
 
 /* ── State ────────────────────────────────────────────────────────── */
-const STORAGE_KEY = "xrpl-quest-v1";
 let _idx = 0;        // current quest index
 let _done = [];      // array of booleans, length 30
 let _panelOpen = false;
@@ -942,9 +941,6 @@ let _completing = false;  // prevents double-completion
 let _apiRef = null;  // injected api module reference
 
 function save() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ idx: _idx, done: _done }));
-  } catch (_) { /* localStorage unavailable */ }
   // Sync the just-completed quest to backend if logged in
   if (_apiRef?.isLoggedIn && _idx > 0) {
     _apiRef.markQuestComplete(_idx - 1).catch(() => {});
@@ -952,27 +948,14 @@ function save() {
 }
 
 function load() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const data = JSON.parse(raw);
-      if (Array.isArray(data.done)) {
-        _done = data.done;
-        _idx = typeof data.idx === "number" ? data.idx : 0;
-      }
-    }
-  } catch (_) { /* ignore */ }
-  // Ensure proper length
-  while (_done.length < QUESTS.length) _done.push(false);
-  // Advance idx to first incomplete quest
-  while (_idx < QUESTS.length && _done[_idx]) _idx++;
+  _done = QUESTS.map(() => false);
+  _idx = 0;
 }
 
 function resetProgress() {
   _idx = 0;
   _done = QUESTS.map(() => false);
   _completing = false;
-  save();
   render();
 }
 

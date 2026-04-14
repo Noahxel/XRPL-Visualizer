@@ -56,6 +56,15 @@ export function createScene() {
     document.getElementById("lock-btn").classList.remove("visible");
   }
 
+  function setCameraLocked(val) {
+    cameraLocked = val;
+    if (!val) {
+      document.getElementById("lock-btn").classList.add("visible");
+    } else {
+      document.getElementById("lock-btn").classList.remove("visible");
+    }
+  }
+
   // Lighting - minimal, let the shader do the work
   const ambientLight = new THREE.AmbientLight(0x111111, 0.5);
   scene.add(ambientLight);
@@ -283,8 +292,11 @@ export function createScene() {
     setCameraLocked: (v) => { cameraLocked = v; },
     isPaused: () => paused,
     animate,
-    setOnBlockClick: (cb) => { onBlockClick = cb; },
-    setOnLaserHover: (cb) => { onLaserHover = cb; },
-    setPaused: (v) => { paused = v; },
+    setCameraLocked,
+    setOnBlockClick:  (cb) => { onBlockClick  = cb; },
+    setOnLaserHover:  (cb) => { onLaserHover  = cb; },
+    setOnLaserClick:  (_cb) => { /* reserved */ },
+    setPaused:        (v)  => { paused = v; },
+    isPaused:         ()   => paused,
   };
 }
