@@ -1146,6 +1146,7 @@ const PLANET_INFO = {
 const planetBubble = document.getElementById("planet-info-bubble");
 
 document.addEventListener("mouseenter", (e) => {
+  if (!(e.target instanceof Element)) return;
   const icon = e.target.closest("[data-planet-info]");
   if (!icon || !planetBubble) return;
   const key = icon.dataset.planetInfo;
@@ -1166,6 +1167,7 @@ document.addEventListener("mouseenter", (e) => {
 }, true);
 
 document.addEventListener("mouseleave", (e) => {
+  if (!(e.target instanceof Element)) return;
   if (e.target.closest("[data-planet-info]") && planetBubble) {
     planetBubble.style.display = "none";
   }
