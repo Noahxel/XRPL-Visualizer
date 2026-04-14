@@ -1,39 +1,50 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    LANDING PAGE — Auth bar + modal
-   Bundled by Vite so the api import resolves correctly in production.
    ═══════════════════════════════════════════════════════════════════════════ */
 import { api } from "./api.js";
 
-/* ── Auth Modal ─────────────────────────────────────────────────────────── */
-const overlay   = document.getElementById("auth-modal-overlay");
-const closeBtn  = document.getElementById("auth-modal-close");
-const titleEl   = document.getElementById("auth-modal-title");
-const subtitleEl= document.getElementById("auth-modal-subtitle");
-const usernameI = document.getElementById("auth-username");
-const passwordI = document.getElementById("auth-password");
-const errorEl   = document.getElementById("auth-error");
-const submitBtn = document.getElementById("auth-submit-btn");
-const switchTxt = document.getElementById("auth-switch-text");
-const switchLnk = document.getElementById("auth-switch-link");
+/* ── DOM refs ────────────────────────────────────────────────────────────── */
+const overlay       = document.getElementById("auth-modal-overlay");
+const closeBtn      = document.getElementById("auth-modal-close");
+const titleEl       = document.getElementById("auth-modal-title");
+const subtitleEl    = document.getElementById("auth-modal-subtitle");
+const emailI        = document.getElementById("auth-email");
+const usernameWrap  = document.getElementById("auth-field-username");
+const usernameI     = document.getElementById("auth-username");
+const passwordI     = document.getElementById("auth-password");
+const pwHint        = document.getElementById("auth-pw-hint");
+const errorEl       = document.getElementById("auth-error");
+const submitBtn     = document.getElementById("auth-submit-btn");
+const switchTxt     = document.getElementById("auth-switch-text");
 
 let _mode = "login";
 
+/* ── Modal open/close ────────────────────────────────────────────────────── */
 export function openModal(mode) {
   _mode = mode || "login";
-  titleEl.textContent    = _mode === "login" ? "Login" : "Register";
-  subtitleEl.textContent = _mode === "login" ? "Welcome back, XRPL explorer" : "Join the XRPL community";
-  submitBtn.textContent  = _mode === "login" ? "Login" : "Create Account";
-  switchTxt.innerHTML    = _mode === "login"
-    ? 'No account? <a id="auth-switch-link">Register here</a>'
-    : 'Already have one? <a id="auth-switch-link">Login</a>';
+  const isRegister = _mode === "register";
+
+  titleEl.textContent    = isRegister ? "Register" : "Login";
+  subtitleEl.textContent = isRegister ? "Join the XRPL community" : "Welcome back, XRPL explorer";
+  submitBtn.textContent  = isRegister ? "Create Account" : "Login";
+
+  // Show username field only on register
+  usernameWrap.style.display = isRegister ? "block" : "none";
+  pwHint.style.display       = isRegister ? "block" : "none";
+
+  switchTxt.innerHTML = isRegister
+    ? 'Already have one? <a id="auth-switch-link">Login</a>'
+    : 'No account? <a id="auth-switch-link">Register here</a>';
   document.getElementById("auth-switch-link").addEventListener("click", () =>
     openModal(_mode === "login" ? "register" : "login")
   );
+
   errorEl.textContent = "";
+  emailI.value    = "";
   usernameI.value = "";
   passwordI.value = "";
   overlay.classList.add("open");
-  usernameI.focus();
+  emailI.focus();
 }
 
 function closeModal() { overlay.classList.remove("open"); }
@@ -41,14 +52,56 @@ function closeModal() { overlay.classList.remove("open"); }
 closeBtn.addEventListener("click", closeModal);
 overlay.addEventListener("click", (e) => { if (e.target === overlay) closeModal(); });
 
+/* ── Client-side validation ──────────────────────────────────────────────── */
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function validateForm(email, uname, pass) {
+  if (!email) return "Email is required";
+  if (!EMAIL_RE.test(email)) return "Invalid email address";
+  if (_mode === "register") {
+    if (!uname) return "Username is required";
+    if (uname.length < 3 || uname.length > 32) return "Username must be 3–32 characters";
+    if (pass.length < 8) return "Password must be at least 8 characters";
+    if (!/[A-Z]/.test(pass)) return "Password must contain at least one uppercase letter";
+    if (!/[0-9]/.test(pass)) return "Password must contain at least one number";
+    if (!/[!@#$%^&*\-_=+?.]/.test(pass)) return "Password must contain at least one special character (!@#$%^&*-_=+?.)";
+  } else {
+    if (!pass) return "Password is required";
+  }
+  return null;
+}
+
+/* Real-time password hint coloring in register mode */
+passwordI.addEventListener("input", () => {
+  if (_mode !== "register") return;
+  const pass = passwordI.value;
+  const ok =
+    pass.length >= 8 &&
+    /[A-Z]/.test(pass) &&
+    /[0-9]/.test(pass) &&
+    /[!@#$%^&*\-_=+?.]/.test(pass);
+  pwHint.style.color = ok
+    ? "rgba(0,255,179,0.7)"
+    : "rgba(180,212,228,0.45)";
+});
+
+/* ── Submit ──────────────────────────────────────────────────────────────── */
 submitBtn.addEventListener("click", async () => {
-  const u = usernameI.value.trim();
-  const p = passwordI.value.trim();
-  if (!u || !p) { errorEl.textContent = "Please fill all fields"; return; }
-  submitBtn.disabled = true;
+  const email = emailI.value.trim();
+  const uname = usernameI.value.trim();
+  const pass  = passwordI.value;
+
+  const validationError = validateForm(email, uname, pass);
+  if (validationError) { errorEl.textContent = validationError; return; }
+
+  submitBtn.disabled  = true;
   errorEl.textContent = "";
   try {
-    _mode === "login" ? await api.login(u, p) : await api.register(u, p);
+    if (_mode === "login") {
+      await api.login(email, pass);
+    } else {
+      await api.register(email, uname, pass);
+    }
     closeModal();
     renderAuthBar();
   } catch (err) {
@@ -58,13 +111,11 @@ submitBtn.addEventListener("click", async () => {
   }
 });
 
-[usernameI, passwordI].forEach((el) =>
+[emailI, usernameI, passwordI].forEach((el) =>
   el.addEventListener("keydown", (e) => { if (e.key === "Enter") submitBtn.click(); })
 );
 
-if (switchLnk) switchLnk.addEventListener("click", () => openModal("register"));
-
-/* ── Auth Bar ───────────────────────────────────────────────────────────── */
+/* ── Auth Bar ────────────────────────────────────────────────────────────── */
 export function renderAuthBar() {
   const bar = document.getElementById("landing-auth-bar");
   if (!bar) return;
@@ -91,6 +142,8 @@ function esc(s) {
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
-/* ── Init ───────────────────────────────────────────────────────────────── */
-renderAuthBar();
+/* ── Init — validate stored session against backend ─────────────────────── */
+// auth-change listener must be registered before init() so renderAuthBar()
+// fires correctly whether the session is kept or cleared.
 window.addEventListener("auth-change", renderAuthBar);
+api.init().then(() => renderAuthBar());

@@ -7,7 +7,7 @@ import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
 import { api } from "./api.js";
-import "./landing-auth.js";
+import { openModal } from "./landing-auth.js";
 
 // City view instance
 const cityCanvas  = document.getElementById("city-canvas");
@@ -1090,6 +1090,11 @@ async function dismissLanding() {
   if (!_landingActive) return;
   _landingActive = false;
 
+  // Push globe route to history (preserves '/' so back button works)
+  if (window.location.hash !== "#app") {
+    history.pushState(null, "", "/#app");
+  }
+
   // Fade out landing
   landingEl.classList.add("hidden");
 
@@ -1113,6 +1118,9 @@ async function dismissLandingAndDemo() {
   if (!_landingActive) return;
   _landingActive = false;
 
+  if (window.location.hash !== "#app") {
+    history.pushState(null, "", "/#app");
+  }
   landingEl.classList.add("hidden");
 
   const targetPos = new THREE.Vector3(0, 0.15, 4.5);
@@ -1129,8 +1137,42 @@ async function dismissLandingAndDemo() {
   openTutorial();
 }
 
-document.getElementById("landing-start").addEventListener("click", dismissLanding);
-document.getElementById("landing-demo").addEventListener("click", dismissLandingAndDemo);
+// ── Auth guard — only logged-in users can enter the globe ────────────────────
+let _pendingEntry = null;
+
+function guardedEnter(action) {
+  if (api.isLoggedIn) {
+    action();
+  } else {
+    _pendingEntry = action;
+    openModal("login");
+  }
+}
+
+// Execute pending entry as soon as the user authenticates
+window.addEventListener("auth-change", (e) => {
+  if (e.detail?.user && _pendingEntry) {
+    const action = _pendingEntry;
+    _pendingEntry = null;
+    action();
+  }
+});
+
+document.getElementById("landing-start").addEventListener("click", () => guardedEnter(dismissLanding));
+document.getElementById("landing-demo").addEventListener("click",  () => guardedEnter(dismissLandingAndDemo));
+
+// Auto-enter globe on reload if the user was already on /#app
+if (window.location.hash === "#app") {
+  api.init().then(() => {
+    if (api.isLoggedIn) {
+      dismissLanding();
+    } else {
+      // Not logged in — clear hash and show landing with auth prompt
+      history.replaceState(null, "", "/");
+      openModal("login");
+    }
+  });
+}
 
 // ========= PLANET VIEW INFO BUBBLES =========
 const PLANET_INFO = {

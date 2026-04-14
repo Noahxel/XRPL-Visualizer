@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { Classroom } from '../models/Classroom';
 import { User } from '../models/User';
 import { QuestProgress } from '../models/QuestProgress';
@@ -10,24 +11,58 @@ function genCode(): string {
   return Math.random().toString(36).slice(2, 8).toUpperCase();
 }
 
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function serializeClassroom(c: any) {
+  return {
+    ...c,
+    id: c._id.toString(),
+    owner_name: (c.ownerId as any)?.username,
+    member_count: c.members.length,
+  };
+}
+
 // ── Public routes ─────────────────────────────────────────────────────────────
 
-/** List all classrooms with member count */
-router.get('/', async (_req, res) => {
+/** List all classrooms with member count. Optional ?limit=N for latest N. */
+router.get('/', async (req, res) => {
   try {
-    const classrooms = await Classroom.find()
+    const limit = parseInt(req.query.limit as string) || 0;
+    let query = Classroom.find().populate('ownerId', 'username').sort({ createdAt: -1 });
+    if (limit > 0) query = query.limit(limit) as typeof query;
+
+    const classrooms = await query.lean();
+    return res.json(classrooms.map(serializeClassroom));
+  } catch {
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+// ── Protected routes (must come before /:id to avoid route conflict) ──────────
+
+/** List only classrooms the authenticated user has joined */
+router.get('/mine', authMiddleware, async (req, res) => {
+  console.log('[/mine] req.user:', req.user);
+
+  let userId: mongoose.Types.ObjectId;
+  try {
+    userId = new mongoose.Types.ObjectId(req.user!.sub);
+    console.log('[/mine] parsed userId:', userId);
+  } catch (err) {
+    console.error('[/mine] invalid ObjectId from sub:', req.user!.sub, err);
+    return res.status(400).json({ error: 'Invalid user id in token' });
+  }
+
+  try {
+    const classrooms = await Classroom.find({ 'members.userId': userId })
       .populate('ownerId', 'username')
       .sort({ createdAt: -1 })
       .lean();
 
-    return res.json(
-      classrooms.map((c) => ({
-        ...c,
-        owner_name: (c.ownerId as any)?.username,
-        member_count: c.members.length,
-      }))
-    );
-  } catch {
+    console.log('[/mine] found', classrooms.length, 'classrooms for user', userId);
+    return res.json(classrooms.map(serializeClassroom));
+  } catch (err) {
+    console.error('[/mine] DB query error:', err);
     return res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -69,6 +104,7 @@ router.get('/:id', async (req, res) => {
 
     return res.json({
       ...classroom,
+      id: classroom._id.toString(),
       owner_name: (classroom.ownerId as any)?.username,
       scoreboard,
     });

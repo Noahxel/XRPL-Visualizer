@@ -2,6 +2,7 @@ import mongoose, { Document, Schema } from 'mongoose';
 
 export interface IUser extends Document {
   _id: mongoose.Types.ObjectId;
+  email: string;
   username: string;
   password: string;
   createdAt: Date;
@@ -9,7 +10,8 @@ export interface IUser extends Document {
 
 const userSchema = new Schema<IUser>(
   {
-    username: { type: String, required: true, unique: true, trim: true },
+    email:    { type: String, required: true, unique: true, trim: true, lowercase: true },
+    username: { type: String, required: true, trim: true },
     password: { type: String, required: true },
   },
   { timestamps: { createdAt: true, updatedAt: false } }
