@@ -2859,6 +2859,31 @@
         color: var(--text-dim);
         line-height: 1.5;
       }
+      .course-card.locked {
+        opacity: 0.38;
+        cursor: default;
+        pointer-events: none;
+        position: relative;
+      }
+      .course-card.locked:hover {
+        border-color: var(--border);
+        background: rgba(0,229,255,0.03);
+        box-shadow: none;
+      }
+      .course-card-badge {
+        position: absolute;
+        top: 10px; right: 10px;
+        font-family: var(--font);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--text-dim);
+        background: rgba(255,255,255,0.06);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 3px;
+        padding: 2px 8px;
+      }
       #course-list-close {
         position: absolute;
         top: 10px; right: 14px;
@@ -3461,7 +3486,7 @@
     <button id="filter-btn" class="ui-btn">⚙ Filters</button>
     <button id="demo-btn" title="Interactive guided tour">▶ Demo</button>
     <button id="interact-btn" class="ui-btn" title="Interact with XRPL Testnet"><span class="btn-dot"></span> Interact</button>
-    <button id="course-btn" class="ui-btn" title="Cours interactifs">📚 Cours</button>
+    <button id="course-btn" class="ui-btn" title="Interactive courses"> Courses</button>
     </div>
 
     <!-- ═══ INTERACT PANEL — Dual Profiles ═══ -->
@@ -3775,10 +3800,39 @@
     <div id="course-list-backdrop"></div>
     <div id="course-list-panel">
       <button id="course-list-close">✕</button>
-      <h2>📚 Cours disponibles</h2>
+      <h2> Available Courses</h2>
       <div class="course-card" data-course="escrow">
         <div class="course-card-title">Escrow</div>
-        <div class="course-card-desc">Découvrez comment le mécanisme d'escrow permet de sécuriser des transactions XRP entre deux parties, sans intermédiaire.</div>
+        <div class="course-card-desc">Learn how the escrow mechanism secures XRP transactions between two parties, without any intermediary.</div>
+      </div>
+      <div class="course-card" data-course="payments">
+        <div class="course-card-title">Payments</div>
+        <div class="course-card-desc">Explore how XRP payments work — fast, cheap, and settled on-chain in under 5 seconds.</div>
+      </div>
+      <div class="course-card locked">
+        <div class="course-card-title">Smart Contracts</div>
+        <div class="course-card-desc">Hooks and on-chain logic on the XRP Ledger.</div>
+        <span class="course-card-badge">Coming Soon</span>
+      </div>
+      <div class="course-card locked">
+        <div class="course-card-title">Bank Transfers</div>
+        <div class="course-card-desc">Cross-bank settlement flows powered by XRPL.</div>
+        <span class="course-card-badge">Coming Soon</span>
+      </div>
+      <div class="course-card locked">
+        <div class="course-card-title">Crypto Settlements</div>
+        <div class="course-card-desc">Atomic cross-currency settlement on the DEX.</div>
+        <span class="course-card-badge">Coming Soon</span>
+      </div>
+      <div class="course-card locked">
+        <div class="course-card-title">NFT Trading</div>
+        <div class="course-card-desc">Minting, selling, and trading NFTs on-chain.</div>
+        <span class="course-card-badge">Coming Soon</span>
+      </div>
+      <div class="course-card locked">
+        <div class="course-card-title">Cross-Border Payments</div>
+        <div class="course-card-desc">International remittance corridors using XRP.</div>
+        <span class="course-card-badge">Coming Soon</span>
       </div>
     </div>
 
@@ -3787,16 +3841,16 @@
          ═══════════════════════════════════════════════════════════ -->
     <canvas id="course-canvas"></canvas>
     <div id="course-overlay">
-      <button id="course-close-btn">← Retour</button>
+      <button id="course-close-btn">← Back</button>
       <div id="course-title-bar">ESCROW</div>
       <div id="course-slide">
         <div id="course-progress-bar"><div id="course-progress"></div></div>
         <h3 id="course-slide-title"></h3>
         <div id="course-slide-body"></div>
         <div id="course-nav">
-          <button id="course-prev">◂ Précédent</button>
+          <button id="course-prev">◂ Previous</button>
           <span id="course-counter">1 / 9</span>
-          <button id="course-next">Suivant ▸</button>
+          <button id="course-next">Next ▸</button>
         </div>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { XRPLClient, NETWORKS } from "./xrpl-client.js";
 import { TX_COLORS, DEFAULT_COLOR } from "./tx-lasers.js";
 import { CityView } from "./city-view.js";
 import { CourseEscrow } from "./course-escrow.js";
+import { CoursePayments } from "./course-payments.js";
 import { XRPLInteract } from "./xrpl-interact.js";
 import { initTutorial, openTutorial, notifyLedger, isTutorialActive } from "./demo-tutorial.js";
 import { initQuestSystem, notifyQuestEvent } from "./quest-system.js";
@@ -14,10 +15,11 @@ const cityCanvas  = document.getElementById("city-canvas");
 const cityOverlay = document.getElementById("city-overlay");
 const cityView    = new CityView(cityCanvas, cityOverlay);
 
-// Course view instance
+// Course view instances
 const courseCanvas  = document.getElementById("course-canvas");
 const courseOverlay = document.getElementById("course-overlay");
 const courseView    = new CourseEscrow(courseCanvas, courseOverlay);
+const paymentView  = new CoursePayments(courseCanvas, courseOverlay);
 
 /* ═══════════════════════════════════════════════════════════════════════════
    CITY TRANSITION — zoom into / out of Earth surface
@@ -191,7 +193,15 @@ courseListBg?.addEventListener("click", () => closeCourseList());
 // Course card click — launch escrow course
 document.querySelector('[data-course="escrow"]')?.addEventListener("click", () => {
   closeCourseList();
+  if (paymentView.active) paymentView.close();
   courseView.open();
+});
+
+// Course card click — launch payments course
+document.querySelector('[data-course="payments"]')?.addEventListener("click", () => {
+  closeCourseList();
+  if (courseView.active) courseView.close();
+  paymentView.open();
 });
 
 const {
