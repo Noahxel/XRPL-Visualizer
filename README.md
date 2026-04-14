@@ -227,7 +227,7 @@ The app connects to the XRP Ledger mainnet via WebSocket at `wss://xrplcluster.c
 
 ## Authors
 
-- **Noah Le Veve** — noah.leveve@epitech.eu
+- **Noah Le Veve** — noah.le-veve@epitech.eu
 - **Nicolas Poupon** — nicolas.poupon@epitech.eu
 
 Built at [Hack the Block 2026](https://www.parisblockchainweek.com/hackathon) — Paris Blockchain Week  
