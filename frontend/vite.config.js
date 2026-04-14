@@ -9,6 +9,18 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
+  plugins: [
+    {
+      // Strip .html from URLs in dev server (mirrors Vercel cleanUrls)
+      name: "clean-urls",
+      configureServer(server) {
+        server.middlewares.use((req, _res, next) => {
+          if (req.url === "/classroom") req.url = "/classroom.html";
+          next();
+        });
+      },
+    },
+  ],
   build: {
     outDir: "dist",
     rollupOptions: {

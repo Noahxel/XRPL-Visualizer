@@ -602,6 +602,101 @@
         margin: 36px auto;
       }
 
+      /* ── Two-column rooms layout ──────────────────────────────── */
+      .rooms-layout {
+        display: flex;
+        gap: 0;
+        align-items: flex-start;
+      }
+      .rooms-col {
+        flex: 1;
+        min-width: 0;
+      }
+      .rooms-col + .rooms-col {
+        padding-left: 32px;
+        border-left: 1px solid rgba(0,229,255,0.08);
+        margin-left: 32px;
+      }
+      @media (max-width: 860px) {
+        .rooms-layout { flex-direction: column; gap: 36px; }
+        .rooms-col + .rooms-col {
+          padding-left: 0;
+          border-left: none;
+          margin-left: 0;
+          border-top: 1px solid rgba(0,229,255,0.08);
+          padding-top: 36px;
+        }
+      }
+
+      /* ── Latest classrooms ────────────────────────────────────── */
+      .latest-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 10px;
+      }
+      .latest-card {
+        background: rgba(0,5,18,0.55);
+        border: 1px solid rgba(0,229,255,0.07);
+        border-radius: 6px;
+        padding: 13px 15px;
+        transition: border-color 0.2s, transform 0.2s;
+      }
+      .latest-card:hover {
+        border-color: rgba(0,229,255,0.18);
+        transform: translateY(-2px);
+      }
+      .latest-name {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 7px;
+        letter-spacing: 0.5px;
+      }
+      .latest-meta {
+        font-size: 10px;
+        color: var(--text-dim);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+      }
+      .latest-members {
+        color: rgba(0,229,255,0.55);
+        flex-shrink: 0;
+      }
+      .latest-owner {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+        text-align: center;
+      }
+      .latest-time {
+        color: rgba(180,212,228,0.28);
+        flex-shrink: 0;
+      }
+
+      /* Live indicator dot */
+      .live-dot {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--mint);
+        margin-right: 7px;
+        vertical-align: middle;
+        position: relative;
+        top: -1px;
+        animation: pulse-live 2.4s ease-in-out infinite;
+      }
+      @keyframes pulse-live {
+        0%, 100% { opacity: 1;   box-shadow: 0 0 0 0 rgba(0,255,179,0.5); }
+        50%       { opacity: 0.5; box-shadow: 0 0 0 5px rgba(0,255,179,0);  }
+      }
+
       /* ── Responsive ───────────────────────────────────────────── */
       @media (max-width: 640px) {
         .topbar { margin-bottom: 32px; }
@@ -624,7 +719,7 @@
       <!-- Top bar -->
       <div class="topbar">
         <div class="topbar-left">
-          <a class="back-link" href="/">← Globe</a>
+          <a class="back-link" href="/">← Landing</a>
           <div class="topbar-title">⬡ <span>Classrooms</span></div>
         </div>
         <div class="topbar-right" id="auth-bar">
@@ -637,12 +732,31 @@
         <!-- filled by JS based on auth state -->
       </div>
 
-      <!-- ─── Classrooms list ────────────────────────────────────── -->
-      <div class="section-label" id="list-label">All Classrooms</div>
-      <div id="classrooms-container">
-        <div style="text-align:center;padding:32px;color:var(--text-dim)">
-          <span class="spinner"></span>
+      <!-- ─── Two-column layout ────────────────────────────────── -->
+      <div class="rooms-layout">
+
+        <!-- My classrooms -->
+        <div class="rooms-col">
+          <div class="section-label" id="list-label">My Classrooms</div>
+          <div id="classrooms-container">
+            <div style="text-align:center;padding:32px;color:var(--text-dim)">
+              <span class="spinner"></span>
+            </div>
+          </div>
         </div>
+
+        <!-- Latest classrooms (public) -->
+        <div class="rooms-col">
+          <div class="section-label">
+            <span class="live-dot"></span>Latest Classrooms
+          </div>
+          <div id="latest-container">
+            <div style="text-align:center;padding:24px;color:var(--text-dim)">
+              <span class="spinner"></span>
+            </div>
+          </div>
+        </div>
+
       </div>
 
     </div>
@@ -654,12 +768,19 @@
         <h2 id="auth-title">Login</h2>
         <p class="sub" id="auth-sub">Welcome back, XRPL explorer</p>
         <div class="auth-field">
+          <label>Email</label>
+          <input id="a-email" type="email" placeholder="you@example.com" autocomplete="email" />
+        </div>
+        <div class="auth-field" id="a-field-username" style="display:none">
           <label>Username</label>
           <input id="a-username" type="text" placeholder="your_username" autocomplete="username" />
         </div>
         <div class="auth-field">
           <label>Password</label>
           <input id="a-password" type="password" placeholder="••••••••" autocomplete="current-password" />
+          <div id="a-pw-hint" style="display:none;margin-top:6px;font-size:10px;color:rgba(180,212,228,0.45);letter-spacing:.3px;line-height:1.5">
+            8+ chars · 1 uppercase · 1 number · 1 special (!@#$%^&amp;*-_=+?.)
+          </div>
         </div>
         <div class="auth-err" id="auth-err"></div>
         <button class="auth-submit" id="auth-submit">Login</button>
@@ -712,32 +833,40 @@
       /* ══════════════════════════════════════════════════════════
          AUTH MODAL
       ══════════════════════════════════════════════════════════ */
-      const authOverlay = document.getElementById('auth-overlay');
-      const authClose   = document.getElementById('auth-close');
-      const authTitle   = document.getElementById('auth-title');
-      const authSub     = document.getElementById('auth-sub');
-      const authUser    = document.getElementById('a-username');
-      const authPass    = document.getElementById('a-password');
-      const authErr     = document.getElementById('auth-err');
-      const authSubmit  = document.getElementById('auth-submit');
+      const authOverlay    = document.getElementById('auth-overlay');
+      const authClose      = document.getElementById('auth-close');
+      const authTitle      = document.getElementById('auth-title');
+      const authSub        = document.getElementById('auth-sub');
+      const authEmail      = document.getElementById('a-email');
+      const authUserWrap   = document.getElementById('a-field-username');
+      const authUser       = document.getElementById('a-username');
+      const authPass       = document.getElementById('a-password');
+      const authPwHint     = document.getElementById('a-pw-hint');
+      const authErr        = document.getElementById('auth-err');
+      const authSubmit     = document.getElementById('auth-submit');
       const authToggleRow  = document.getElementById('auth-toggle-row');
 
+      const EMAIL_RE_C = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       let _mode = 'login';
 
       function openAuth(mode) {
         _mode = mode;
+        const isReg = _mode === 'register';
         authErr.textContent = '';
-        authUser.value = '';
-        authPass.value = '';
-        authTitle.textContent = _mode === 'login' ? 'Login' : 'Register';
-        authSub.textContent   = _mode === 'login' ? 'Welcome back, XRPL explorer' : 'Create your account';
-        authSubmit.textContent = _mode === 'login' ? 'Login' : 'Create Account';
-        authToggleRow.innerHTML = _mode === 'login'
-          ? 'No account? <a id="auth-toggle-link">Register here</a>'
-          : 'Already registered? <a id="auth-toggle-link">Login</a>';
+        authEmail.value = '';
+        authUser.value  = '';
+        authPass.value  = '';
+        authTitle.textContent  = isReg ? 'Register' : 'Login';
+        authSub.textContent    = isReg ? 'Create your account' : 'Welcome back, XRPL explorer';
+        authSubmit.textContent = isReg ? 'Create Account' : 'Login';
+        authUserWrap.style.display = isReg ? 'block' : 'none';
+        authPwHint.style.display   = isReg ? 'block' : 'none';
+        authToggleRow.innerHTML = isReg
+          ? 'Already registered? <a id="auth-toggle-link">Login</a>'
+          : 'No account? <a id="auth-toggle-link">Register here</a>';
         document.getElementById('auth-toggle-link').addEventListener('click', () => openAuth(_mode === 'login' ? 'register' : 'login'));
         authOverlay.classList.add('open');
-        authUser.focus();
+        authEmail.focus();
       }
 
       function closeAuth() { authOverlay.classList.remove('open'); }
@@ -745,14 +874,34 @@
       authClose.addEventListener('click', closeAuth);
       authOverlay.addEventListener('click', e => { if (e.target === authOverlay) closeAuth(); });
 
+      authPass.addEventListener('input', () => {
+        if (_mode !== 'register') return;
+        const p = authPass.value;
+        const ok = p.length >= 8 && /[A-Z]/.test(p) && /[0-9]/.test(p) && /[!@#$%^&*\-_=+?.]/.test(p);
+        authPwHint.style.color = ok ? 'rgba(0,255,179,0.7)' : 'rgba(180,212,228,0.45)';
+      });
+
       authSubmit.addEventListener('click', async () => {
-        const u = authUser.value.trim();
-        const p = authPass.value.trim();
-        if (!u || !p) { authErr.textContent = 'Fill in all fields'; return; }
+        const email = authEmail.value.trim();
+        const uname = authUser.value.trim();
+        const pass  = authPass.value;
+
+        if (!email || !pass) { authErr.textContent = 'Fill in all fields'; return; }
+        if (!EMAIL_RE_C.test(email)) { authErr.textContent = 'Invalid email address'; return; }
+        if (_mode === 'register') {
+          if (!uname) { authErr.textContent = 'Username is required'; return; }
+          if (pass.length < 8)              { authErr.textContent = 'Password must be at least 8 characters'; return; }
+          if (!/[A-Z]/.test(pass))          { authErr.textContent = 'Password must contain at least one uppercase letter'; return; }
+          if (!/[0-9]/.test(pass))          { authErr.textContent = 'Password must contain at least one number'; return; }
+          if (!/[!@#$%^&*\-_=+?.]/.test(pass)) { authErr.textContent = 'Password must contain at least one special character'; return; }
+        }
+
         authSubmit.disabled = true;
         authErr.textContent = '';
         try {
-          _mode === 'login' ? await api.login(u, p) : await api.register(u, p);
+          _mode === 'login'
+            ? await api.login(email, pass)
+            : await api.register(email, uname, pass);
           closeAuth();
           renderAll();
         } catch (err) {
@@ -762,7 +911,7 @@
         }
       });
 
-      [authUser, authPass].forEach(el =>
+      [authEmail, authUser, authPass].forEach(el =>
         el.addEventListener('keydown', e => { if (e.key === 'Enter') authSubmit.click(); })
       );
 
@@ -893,16 +1042,24 @@
       ══════════════════════════════════════════════════════════ */
       async function loadClassrooms() {
         const container = document.getElementById('classrooms-container');
+
+        if (!api.isLoggedIn) {
+          container.innerHTML = `
+            <div class="no-classrooms">
+              <a id="nc-login">Login</a> to see your classrooms.
+            </div>`;
+          document.getElementById('nc-login').addEventListener('click', () => openAuth('login'));
+          return;
+        }
+
         try {
-          const rooms = await api.listClassrooms();
+          const rooms = await api.myClassrooms();
           if (!rooms.length) {
             container.innerHTML = `
               <div class="no-classrooms">
                 No classrooms yet.<br>
-                ${api.isLoggedIn ? 'Create one above to get started!' : '<a id="nc-login">Login</a> to create the first classroom.'}
+                Create one or join one with an invite code above.
               </div>`;
-            const ncl = document.getElementById('nc-login');
-            if (ncl) ncl.addEventListener('click', () => openAuth('login'));
             return;
           }
 
@@ -1008,6 +1165,48 @@
       }
 
       /* ══════════════════════════════════════════════════════════
+         LATEST CLASSROOMS (public — no codes shown)
+      ══════════════════════════════════════════════════════════ */
+      async function loadLatestClassrooms() {
+        const container = document.getElementById('latest-container');
+        try {
+          const rooms = await api.listClassrooms(8);
+          if (!rooms.length) {
+            container.innerHTML = `<div style="color:var(--text-dim);font-size:12px;padding:12px 0">No classrooms created yet — be the first!</div>`;
+            return;
+          }
+          container.innerHTML = `<div class="latest-grid">${rooms.map(latestCardHTML).join('')}</div>`;
+        } catch {
+          container.innerHTML = '';
+        }
+      }
+
+      function latestCardHTML(r) {
+        return `
+          <div class="latest-card">
+            <div class="latest-name">${esc(r.name)}</div>
+            <div class="latest-meta">
+              <span class="latest-members">👥 ${r.member_count}</span>
+              <span class="latest-owner">by ${esc(r.owner_name)}</span>
+              <span class="latest-time">${timeAgo(r.createdAt)}</span>
+            </div>
+          </div>`;
+      }
+
+      function timeAgo(dateStr) {
+        const diff = Date.now() - new Date(dateStr).getTime();
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1)  return 'just now';
+        if (mins < 60) return `${mins}m ago`;
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return `${hours}h ago`;
+        return `${Math.floor(hours / 24)}d ago`;
+      }
+
+      // Refresh latest every 30s silently
+      setInterval(loadLatestClassrooms, 30000);
+
+      /* ══════════════════════════════════════════════════════════
          HELPERS
       ══════════════════════════════════════════════════════════ */
       function esc(s) {
@@ -1023,6 +1222,7 @@
         renderAuthBar();
         renderActionArea();
         loadClassrooms();
+        loadLatestClassrooms();
       }
 
       renderAll();
