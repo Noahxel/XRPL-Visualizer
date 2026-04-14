@@ -2564,7 +2564,7 @@
           position: fixed;
           top: auto; right: 0; bottom: 0; left: 0;
           width: 100%;
-          max-height: 50vh;
+          max-height: 60vh;
           flex-direction: column;
           border-radius: 14px 14px 0 0;
           overflow-y: auto;
@@ -2572,6 +2572,18 @@
           background: var(--bg);
           border-top: 1px solid var(--border-h);
           box-shadow: 0 -4px 30px rgba(0,0,0,0.5), 0 0 20px rgba(0,229,255,0.06);
+        }
+        /* Let panels stack naturally instead of flex-shrinking to zero */
+        #city-sidebar .city-panel {
+          flex: 0 0 auto;
+          overflow: visible;
+        }
+        #city-sidebar #city-scatter-section .city-panel-body {
+          height: 180px;
+          min-height: 180px;
+        }
+        #city-sidebar #city-stats-section .city-panel-body {
+          min-height: 60px;
         }
         /* Collapsed on mobile = slide down */
         #city-sidebar.collapsed {
@@ -2606,7 +2618,7 @@
         /* When sidebar is open, button sits on top of bottom sheet */
         #city-sidebar:not(.collapsed) ~ #city-sidebar-toggle,
         #city-sidebar-toggle:not(.shifted) {
-          bottom: 50vh;
+          bottom: 60vh;
         }
         #city-sidebar-toggle.shifted {
           right: auto;
@@ -2737,7 +2749,8 @@
         #city-search-status { font-size: 8px; }
 
         /* ── City sidebar bottom sheet ── */
-        #city-sidebar { max-height: 42vh; padding: 4px 4px 6px; gap: 2px; }
+        #city-sidebar { max-height: 55vh; padding: 4px 4px 6px; gap: 2px; }
+        #city-sidebar #city-scatter-section .city-panel-body { height: 150px; min-height: 150px; }
         #city-sidebar::before { width: 28px; height: 3px; margin: 3px auto 4px; }
         #city-scatter-section .city-panel-body { min-height: 110px; padding: 2px 4px 4px; }
         .city-panel-header { padding: 5px 8px; }
