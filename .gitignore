@@ -24,3 +24,5 @@ backend/.env
 .DS_Store
 package-lock.json
 *.log
+# Next.js build cache
+.next/

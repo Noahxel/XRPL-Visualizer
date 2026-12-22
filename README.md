@@ -2,7 +2,9 @@
 
 > A real-time 3D visualization of the XRP Ledger — watch transactions fly across the globe, explore ledger blocks as futuristic cities, and learn XRPL through interactive quests.
 
-Built at **Hack the Block 2026** — Paris Blockchain Week Hackathon.
+Built at **Hack the Block 2026** (Paris Blockchain Week), where it won the **Pixel Meets Chain** bounty from XRPL Commons.
+
+**Live demo:** https://xrplvisualizer.vercel.app
 
 ---
 
